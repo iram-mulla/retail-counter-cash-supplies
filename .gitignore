@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build
+frontend/.next/
+frontend/out/
+
+# Backend build
+backend/dist/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+frontend/.env
+frontend/.env.local
+backend/.env
+
+# Editor and OS files
+.DS_Store
+*.pem
+Thumbs.db
+.vscode/
+.idea/
+
+# Database local storage (if any)
+data/
+mongodb_data/
