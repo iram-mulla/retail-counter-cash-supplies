@@ -1,0 +1,180 @@
+import { Request, Response, NextFunction } from 'express';
+import { User } from '../models/User';
+import { signToken, setAuthCookie, clearAuthCookie } from '../utils/jwt';
+import { ENV } from '../config/env';
+
+export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { name, email, password, companyName, phone } = req.body;
+
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      res.status(409).json({
+        success: false,
+        message: 'An account with this email address already exists.',
+      });
+      return;
+    }
+
+    const newUser = await User.create({
+      name,
+      email: email.toLowerCase(),
+      password,
+      role: 'customer',
+      companyName,
+      phone,
+    });
+
+    const token = signToken({
+      userId: newUser._id.toString(),
+      role: newUser.role,
+      email: newUser.email,
+    });
+
+    setAuthCookie(res, token);
+
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful',
+      token,
+      user: {
+        id: newUser._id,
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+        companyName: newUser.companyName,
+        phone: newUser.phone,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+      return;
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+      return;
+    }
+
+    const token = signToken({
+      userId: user._id.toString(),
+      role: user.role,
+      email: user.email,
+    });
+
+    setAuthCookie(res, token);
+
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        phone: user.phone,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const logout = async (req: Request, res: Response): Promise<void> => {
+  clearAuthCookie(res);
+  res.status(200).json({
+    success: true,
+    message: 'Logged out successfully.',
+  });
+};
+
+export const getMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Not authenticated' });
+      return;
+    }
+
+    const user = await User.findById(req.user.userId);
+    if (!user) {
+      res.status(404).json({ success: false, message: 'User not found' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        phone: user.phone,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Programmatic bootstrap admin utility
+export const seedAdmin = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { name, email, password, setupSecret } = req.body;
+
+    if (setupSecret !== ENV.ADMIN_SETUP_SECRET) {
+      res.status(403).json({
+        success: false,
+        message: 'Invalid setup secret key. Admin provisioning denied.',
+      });
+      return;
+    }
+
+    let admin = await User.findOne({ email: email.toLowerCase() });
+    if (admin) {
+      admin.role = 'admin';
+      admin.password = password; // Will be hashed via pre-save hook
+      await admin.save();
+    } else {
+      admin = await User.create({
+        name,
+        email: email.toLowerCase(),
+        password,
+        role: 'admin',
+        companyName: 'Platform Administrator',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Administrator account configured successfully.',
+      admin: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
