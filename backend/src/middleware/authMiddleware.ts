@@ -39,6 +39,29 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
   }
 };
 
+export const optionalAuthenticate = (req: Request, res: Response, next: NextFunction): void => {
+  const token =
+    req.cookies?.token ||
+    (req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.split(' ')[1]
+      : undefined);
+
+  if (!token) {
+    next();
+    return;
+  }
+
+  try {
+    req.user = verifyToken(token);
+    next();
+  } catch {
+    res.status(401).json({
+      success: false,
+      message: 'Invalid or expired authentication session. Please log in again.',
+    });
+  }
+};
+
 export const requireAdmin = (req: Request, res: Response, next: NextFunction): void => {
   if (!req.user || req.user.role !== 'admin') {
     res.status(403).json({

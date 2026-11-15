@@ -1,18 +1,35 @@
 import { Request, Response, NextFunction } from 'express';
 import { Enquiry } from '../models/Enquiry';
 import { Product } from '../models/Product';
+import mongoose from 'mongoose';
 
 export const createEnquiry = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { customerName, businessName, email, phone, productId, productName, requiredQuantity, message } = req.body;
+    const {
+      customerName,
+      businessName,
+      email,
+      phone,
+      productId,
+      requiredQuantity,
+      message,
+      country,
+      state,
+      city,
+      postalCode,
+      businessAddress,
+      gstin,
+    } = req.body;
 
-    let resolvedProductName = productName || '';
+    let resolvedProductName = '';
 
-    if (productId && (!resolvedProductName || resolvedProductName.trim() === '')) {
+    if (productId) {
       const product = await Product.findById(productId);
-      if (product) {
-        resolvedProductName = product.name;
+      if (!product) {
+        res.status(404).json({ success: false, message: 'Selected product was not found.' });
+        return;
       }
+      resolvedProductName = product.name;
     }
 
     const enquiry = await Enquiry.create({
@@ -20,11 +37,19 @@ export const createEnquiry = async (req: Request, res: Response, next: NextFunct
       businessName,
       email: email.toLowerCase(),
       phone,
+      country,
+      state,
+      city,
+      postalCode,
+      businessAddress,
+      gstin,
+      userId: req.user?.userId,
       productId: productId || undefined,
       productName: resolvedProductName,
       requiredQuantity,
       message,
       status: 'pending',
+      history: [{ status: 'pending', notes: 'Enquiry submitted', changedBy: req.user?.userId }],
     });
 
     res.status(201).json({
@@ -126,6 +151,12 @@ export const updateEnquiryStatus = async (req: Request, res: Response, next: Nex
     }
 
     enquiry.status = status;
+    enquiry.history.push({
+      status,
+      notes: adminNotes ?? '',
+      changedAt: new Date(),
+      changedBy: req.user ? new mongoose.Types.ObjectId(req.user.userId) : undefined,
+    });
     if (adminNotes !== undefined) {
       enquiry.adminNotes = adminNotes;
     }

@@ -12,8 +12,12 @@ export interface IProduct extends Document {
   description: string;
   shortDescription: string;
   images: string[];
-  price: number;
+  pricePaise?: number | null;
+  price: number | null;
+  priceAvailable: boolean;
   currency: string;
+  legacyPrice?: number;
+  legacyCurrency?: string;
   packQuantity: string;
   minOrderQuantity: number;
   stockStatus: StockStatus;
@@ -75,17 +79,24 @@ const ProductSchema: Schema<IProduct> = new Schema(
       type: [String],
       default: [],
     },
-    price: {
+    pricePaise: {
       type: Number,
-      required: [true, 'Price is required'],
       min: [0, 'Price must be non-negative'],
+      validate: { validator: (value: number | null) => value === null || Number.isInteger(value), message: 'Price must be stored as whole paise' },
+    },
+    priceAvailable: {
+      type: Boolean,
+      default: true,
     },
     currency: {
       type: String,
-      default: 'USD',
+      default: 'INR',
       uppercase: true,
       trim: true,
+      enum: ['INR'],
     },
+    legacyPrice: { type: Number, select: false },
+    legacyCurrency: { type: String, select: false },
     packQuantity: {
       type: String,
       required: [true, 'Pack quantity is required'],
@@ -125,8 +136,16 @@ const ProductSchema: Schema<IProduct> = new Schema(
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
+
+ProductSchema.virtual('price').get(function (this: IProduct) {
+  return this.priceAvailable && this.pricePaise !== null && this.pricePaise !== undefined
+    ? this.pricePaise / 100
+    : null;
+});
 
 // Compound text index for powerful multi-field search
 ProductSchema.index({ name: 'text', description: 'text', brand: 'text', sku: 'text' });

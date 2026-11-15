@@ -1,203 +1,56 @@
-# DATABASE SCHEMA DOCUMENTATION
+# MongoDB Schema
 
-## Retail Counter & Cash Handling Supplies (MongoDB / Mongoose)
+Database: `retail_cash_supplies`
+Default URI: `mongodb://127.0.0.1:27017/retail_cash_supplies`
+ODM: Mongoose
 
-This document specifies the MongoDB database architecture, collections, schemas, indexes, and validation rules for the Retail Counter & Cash Handling Supplies B2B platform.
+Collections are retained during localization. Mongoose timestamps are UTC; the frontend formats them in `Asia/Kolkata`.
 
----
+## `users`
 
-## 1. Database Overview
+| Field | Type | Rules |
+|---|---|---|
+| `name` | String | Required, 2–100 characters |
+| `email` | String | Required, unique, normalized to lowercase, valid email |
+| `password` | String | Required, minimum 6 characters, bcrypt hash, excluded from normal queries |
+| `role` | String | `customer` or `admin`; defaults to `customer` |
+| `companyName` | String | Optional in the model; required for public registration |
+| `phone` | String | Optional; Indian mobile or international number with country code |
+| `country` | String | Defaults to `India` |
+| `state`, `city`, `postalCode`, `businessAddress` | String | Optional in the model; required during public registration; PIN is six digits |
+| `gstin` | String | Optional; general 15-character format check only |
+| `createdAt`, `updatedAt` | Date | Mongoose timestamps |
 
-- **Engine:** MongoDB Community Server (v8.2.5)
-- **Object Data Modeling (ODM):** Mongoose v8.9+
-- **Default Database Name:** `retail_cash_supplies`
-- **Default URI:** `mongodb://127.0.0.1:27017/retail_cash_supplies`
+Public registration never accepts a role. Admin provisioning is secret-protected and cannot promote a customer.
 
-### Collections Summary:
-1. `users` – Customers and Administrators with role-based access control (RBAC).
-2. `categories` – Primary cash handling divisions and navigation groupings.
-3. `products` – Physical cash management supplies with dynamic technical attributes.
-4. `enquiries` – B2B customer quotation requests and dispatch records.
+## `categories`
 
----
+`name`, unique `slug`, `description`, icon identifier, `imageUrl`, `displayOrder`, `isActive`, and UTC timestamps. The idempotent seed maintains the four requested product categories without deleting records.
 
-## 2. Collection Schemas
+## `products`
 
-### 2.1. `users` Collection
+Includes `name`, unique `slug`, category ObjectId, brand, unique SKU, descriptions, images, pack quantity, minimum order quantity, stock status, flexible string specifications, featured/status flags, disclaimer and timestamps.
 
-Stores account credentials and company association. Passwords are automatically hashed with 10 salt rounds before storage.
+| Field | Meaning |
+|---|---|
+| `pricePaise` | Integer paise (`₹1.00` = `100`); nullable for unavailable amounts |
+| `priceAvailable` | Whether the rupee amount may be shown |
+| `currency` | `INR` only |
+| API `price` | Virtual response value in rupees, calculated as `pricePaise / 100`; `null` if unavailable |
+| `legacyPrice`, `legacyCurrency` | Hidden fields retaining pre-localization amounts and their former currency |
 
-```typescript
-interface IUser {
-  _id: ObjectId;
-  name: string;             // Contact representative name
-  email: string;            // Unique, lowercase, indexed
-  password?: string;        // Hashed bcrypt string (hidden by default)
-  role: 'customer' | 'admin'; // Authorization tier (default: 'customer')
-  companyName?: string;     // B2B trading legal entity
-  phone?: string;           // Direct telephone number
-  createdAt: Date;          // Auto-generated timestamp
-  updatedAt: Date;          // Auto-generated timestamp
-}
-```
+The startup migration moves old persisted `price` values to the legacy fields and marks them unavailable. It never multiplies or otherwise converts a USD amount into INR. Price filters accept rupees and convert filter bounds to paise; sorting uses `pricePaise`.
 
-#### Field Specifications:
-| Field | Type | Required | Unique | Indexed | Description |
-|---|---|---|---|---|---|
-| `name` | String | Yes | No | No | Trimmed, max 100 characters |
-| `email` | String | Yes | Yes | Yes | Valid email regex pattern, lowercase |
-| `password` | String | Yes | No | No | Salted bcrypt hash, minlength 6 |
-| `role` | String | Yes | No | Yes | `'customer'` or `'admin'`, default `'customer'` |
-| `companyName` | String | No | No | No | B2B store or organization name |
-| `phone` | String | No | No | No | Contact phone number |
+Indexes include unique slug/SKU, category, brand, stock/status/featured fields, and a text index over name, description, brand and SKU.
 
----
+## `enquiries`
 
-### 2.2. `categories` Collection
+Required customer/business name, email, phone, quantity and message; optional product reference, account reference (`userId`), GSTIN, and admin notes; country/state/city/PIN/business address; status; `history`; UTC timestamps. Guest enquiries are supported. Authenticated enquiries associate the server-authenticated user, never a client-supplied user ID. Status transitions append a history entry.
 
-Defines the four core cash handling product categories.
+## Validation notes
 
-```typescript
-interface ICategory {
-  _id: ObjectId;
-  name: string;             // Category title (e.g., 'Counterfeit Note Detector Pens')
-  slug: string;             // Unique URL identifier (e.g., 'counterfeit-detector-pens')
-  description: string;      // Technical category overview & usage scope
-  icon?: string;            // Lucide icon identifier
-  imageUrl?: string;        // Display banner image URL
-  displayOrder: number;     // Integer ordering for navbar and homepage
-  isActive: boolean;        // Visibility status toggle (default: true)
-  createdAt: Date;
-  updatedAt: Date;
-}
-```
-
-#### Four Seed Categories:
-1. `counterfeit-detector-pens` – Counterfeit Note Detector Pens
-2. `money-counting-bands` – Money-Counting Elastic Bands
-3. `duplicate-slip-books` – Duplicate Credit Card Slip Books
-4. `tamper-evident-deposit-bags` – Numbered Tamper-Evident Cash Bank Deposit Bags
-
----
-
-### 2.3. `products` Collection
-
-Manages retail supplies. Uses a flexible `specifications` Map to accommodate diverse technical parameters across chemical markers, elastic bands, transaction books, and security bags.
-
-```typescript
-interface IProduct {
-  _id: ObjectId;
-  name: string;             // Product commercial title
-  slug: string;             // Unique URL slug
-  category: ObjectId;       // Foreign key ref -> 'Category'
-  brand: string;            // Manufacturer brand (e.g. QuickCheck, VaultGuard)
-  sku: string;              // Unique inventory stock-keeping unit
-  description: string;      // In-depth commercial description
-  shortDescription: string; // Compact summary for listings
-  images: string[];         // Array of image asset URLs
-  price: number;            // Indicative wholesale price (USD)
-  currency: string;         // Currency ISO code (default: 'USD')
-  packQuantity: string;     // Commercial pack formulation (e.g. 'Box of 100')
-  minOrderQuantity: number; // Minimum order pack quantity (default: 1)
-  stockStatus: 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
-  specifications: Record<string, string>; // Dynamic Key-Value parameter matrix
-  isFeatured: boolean;      // Homepage showcase flag
-  status: 'active' | 'draft' | 'archived'; // Product lifecycle state
-  disclaimer?: string;      // Demonstration / chemical compatibility notice
-  createdAt: Date;
-  updatedAt: Date;
-}
-```
-
-#### Specialized Dynamic Specifications by Category:
-- **Detector Pens:** Detection Method, Substrate Compatibility, Drying Time, Cap Type, Body Material, Shelf Life.
-- **Elastic Bands:** Standard Size, Rubber Content, Elongation Limit, Color Coding, Bundle Capacity.
-- **Duplicate Books:** Part Count, Paper Weight (GSM), Sets Per Book, Pre-printed Numbering, Binding.
-- **Deposit Bags:** Dimensions, Film Thickness (Microns), Tamper Mechanism (VOID Tape), Barcode Serialization, Audit Receipt.
-
-#### Database Indexes:
-- Single field index: `category`, `brand`, `stockStatus`, `isFeatured`, `status`.
-- Unique indexes: `slug`, `sku`.
-- Compound Text Index: `{ name: "text", description: "text", brand: "text", sku: "text" }` supporting high-speed multi-term keyword search.
-
----
-
-### 2.4. `enquiries` Collection
-
-Captures inbound commercial requests from store managers and cash-in-transit clients.
-
-```typescript
-interface IEnquiry {
-  _id: ObjectId;
-  customerName: string;     // Representative full name
-  businessName: string;     // Corporate or store entity
-  email: string;            // Valid email address
-  phone: string;            // Direct telephone line
-  productId?: ObjectId;     // Optional reference ref -> 'Product'
-  productName: string;      // Cached product title for standalone audit
-  requiredQuantity: number; // Estimated packs / units needed
-  message: string;          // In-depth requirements or logistics notes
-  status: 'pending' | 'reviewed' | 'quoted' | 'resolved' | 'cancelled';
-  adminNotes?: string;      // Internal commercial desk commentary
-  createdAt: Date;
-  updatedAt: Date;
-}
-```
-
----
-
-## 3. Entity-Relationship Architecture
-
-```mermaid
-erDiagram
-    CATEGORY ||--o{ PRODUCT : contains
-    PRODUCT ||--o{ ENQUIRY : targets
-    USER ||--o{ ENQUIRY : submits
-
-    CATEGORY {
-        ObjectId _id PK
-        string name
-        string slug UK
-        string description
-        int displayOrder
-        boolean isActive
-    }
-
-    PRODUCT {
-        ObjectId _id PK
-        ObjectId category FK
-        string name
-        string slug UK
-        string sku UK
-        string brand
-        float price
-        string packQuantity
-        int minOrderQuantity
-        string stockStatus
-        map specifications
-    }
-
-    ENQUIRY {
-        ObjectId _id PK
-        ObjectId productId FK
-        string customerName
-        string businessName
-        string email
-        string phone
-        string productName
-        int requiredQuantity
-        string message
-        string status
-        string adminNotes
-    }
-
-    USER {
-        ObjectId _id PK
-        string name
-        string email UK
-        string password
-        string role
-        string companyName
-        string phone
-    }
-```
+- Indian mobile numbers accept ten-digit numbers and `+91` variants; international numbers can include a `+` country code.
+- Indian PIN codes use six digits and cannot start with zero.
+- GSTIN format validation does not confirm registration, validity or active status.
+- No product-wide GST percentage or automatic tax calculation is stored.
+- Supplier-dependent dimensions, compatibility, pack information and stock must be confirmed before being represented as verified.

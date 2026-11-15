@@ -33,6 +33,8 @@ function ProductsContent() {
   const [stockStatus, setStockStatus] = useState(searchParams.get('stockStatus') || '');
   const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '');
+  const [specificationKey, setSpecificationKey] = useState(searchParams.get('specificationKey') || '');
+  const [specificationValue, setSpecificationValue] = useState(searchParams.get('specificationValue') || '');
   const [sortBy, setSortBy] = useState(searchParams.get('sortBy') || 'featured');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -81,6 +83,10 @@ function ProductsContent() {
         if (stockStatus) query.set('stockStatus', stockStatus);
         if (minPrice) query.set('minPrice', minPrice);
         if (maxPrice) query.set('maxPrice', maxPrice);
+        if (specificationKey.trim() && specificationValue.trim()) {
+          query.set('specificationKey', specificationKey.trim());
+          query.set('specificationValue', specificationValue.trim());
+        }
         if (sortBy) query.set('sortBy', sortBy);
         query.set('page', page.toString());
         query.set('limit', '9');
@@ -104,7 +110,7 @@ function ProductsContent() {
       }
     }
     loadProducts();
-  }, [search, selectedCategory, selectedBrands, stockStatus, minPrice, maxPrice, sortBy, page]);
+  }, [search, selectedCategory, selectedBrands, stockStatus, minPrice, maxPrice, specificationKey, specificationValue, sortBy, page]);
 
   const toggleBrand = (brand: string) => {
     setPage(1);
@@ -122,6 +128,8 @@ function ProductsContent() {
     setStockStatus('');
     setMinPrice('');
     setMaxPrice('');
+    setSpecificationKey('');
+    setSpecificationValue('');
     setSortBy('featured');
     setPage(1);
     router.push('/products');
@@ -144,7 +152,7 @@ function ProductsContent() {
               Retail Counter & Cash Handling Supplies
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Browse certified teller supplies, loss-prevention tools, and cash-in-transit security packaging.
+              Browse demonstration listings for cash-handling supplies. Supplier specifications and product availability are not independently verified.
             </p>
           </div>
           {/* Indicative pricing disclaimer pill */}
@@ -157,21 +165,43 @@ function ProductsContent() {
       {/* Main Grid: Filters Sidebar + Results */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Sidebar Filters */}
-        <aside aria-label="Product search and filter options" className="hidden lg:block space-y-6">
+        {mobileFilterOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+            aria-label="Close product filters"
+            onClick={() => setMobileFilterOpen(false)}
+          />
+        )}
+        <aside
+          id="product-filters"
+          aria-label="Product search and filter options"
+          className={`${mobileFilterOpen ? 'fixed inset-y-0 left-0 z-50 block w-[min(90vw,360px)] overflow-y-auto bg-slate-100 p-4 shadow-xl' : 'hidden'} space-y-6 lg:static lg:z-auto lg:block lg:w-auto lg:overflow-visible lg:bg-transparent lg:p-0 lg:shadow-none`}
+        >
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <Filter className="w-4 h-4 text-navy-800" />
                 <span>Filter Supplies</span>
               </h3>
-              {(search || selectedCategory || selectedBrands.length > 0 || stockStatus || minPrice || maxPrice) && (
+              <div className="flex items-center gap-3">
+                {(search || selectedCategory || selectedBrands.length > 0 || stockStatus || minPrice || maxPrice || specificationKey || specificationValue) && (
+                  <button
+                    onClick={clearAllFilters}
+                    className="text-xs text-sky-700 hover:text-sky-900 font-semibold"
+                  >
+                    Clear All
+                  </button>
+                )}
                 <button
-                  onClick={clearAllFilters}
-                  className="text-xs text-sky-700 hover:text-sky-900 font-semibold"
+                  type="button"
+                  onClick={() => setMobileFilterOpen(false)}
+                  className="lg:hidden p-1 text-slate-500 hover:text-slate-900"
+                  aria-label="Close product filters"
                 >
-                  Clear All
+                  <X className="w-4 h-4" />
                 </button>
-              )}
+              </div>
             </div>
 
             {/* Keyword Search */}
@@ -281,12 +311,12 @@ function ProductsContent() {
             {/* Price Filter */}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Price Range (USD)
+                Price Range (INR)
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
-                  placeholder="Min $"
+                  placeholder="Min ₹"
                   value={minPrice}
                   onChange={(e) => {
                     setMinPrice(e.target.value);
@@ -296,7 +326,7 @@ function ProductsContent() {
                 />
                 <input
                   type="number"
-                  placeholder="Max $"
+                  placeholder="Max ₹"
                   value={maxPrice}
                   onChange={(e) => {
                     setMaxPrice(e.target.value);
@@ -306,6 +336,43 @@ function ProductsContent() {
                 />
               </div>
             </div>
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Product Specification
+              </label>
+              <input
+                type="text"
+                maxLength={100}
+                value={specificationKey}
+                onChange={(e) => {
+                  setSpecificationKey(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Field (e.g. Material)"
+                aria-label="Specification field"
+                className="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-md focus:bg-white focus:outline-none"
+              />
+              <input
+                type="text"
+                maxLength={120}
+                value={specificationValue}
+                onChange={(e) => {
+                  setSpecificationValue(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Value to match"
+                aria-label="Specification value"
+                className="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-md focus:bg-white focus:outline-none"
+              />
+              <p className="text-[11px] text-slate-500">Enter both fields to search supplier-entered specifications.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(false)}
+              className="w-full lg:hidden px-4 py-2.5 bg-navy-900 text-white rounded-lg text-xs font-semibold"
+            >
+              Show Results
+            </button>
           </div>
         </aside>
 
@@ -321,6 +388,8 @@ function ProductsContent() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
+                aria-expanded={mobileFilterOpen}
+                aria-controls="product-filters"
                 className="lg:hidden flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />

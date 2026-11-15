@@ -5,14 +5,14 @@ import {
   getEnquiryById,
   updateEnquiryStatus,
 } from '../controllers/enquiryController';
-import { authenticate, requireAdmin } from '../middleware/authMiddleware';
+import { authenticate, optionalAuthenticate, requireAdmin } from '../middleware/authMiddleware';
 import { validateRequest } from '../middleware/validate';
 import { createEnquirySchema, updateEnquiryStatusSchema } from '../validators/enquiryValidator';
 import { enquiryLimiter } from '../middleware/rateLimiter';
 
 const router = Router();
 
-router.post('/', enquiryLimiter, validateRequest(createEnquirySchema), createEnquiry);
+router.post('/', enquiryLimiter, optionalAuthenticate, validateRequest(createEnquirySchema), createEnquiry);
 router.get('/', authenticate, requireAdmin, getEnquiries);
 router.get('/:id', authenticate, requireAdmin, getEnquiryById);
 router.patch('/:id/status', authenticate, requireAdmin, validateRequest(updateEnquiryStatusSchema), updateEnquiryStatus);

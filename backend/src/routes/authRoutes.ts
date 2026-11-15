@@ -11,6 +11,6 @@ router.post('/register', authLimiter, validateRequest(registerSchema), register)
 router.post('/login', authLimiter, validateRequest(loginSchema), login);
 router.post('/logout', logout);
 router.get('/me', authenticate, getMe);
-router.post('/seed-admin', validateRequest(seedAdminSchema), seedAdmin);
+router.post('/seed-admin', authLimiter, validateRequest(seedAdminSchema), seedAdmin);
 
 export default router;

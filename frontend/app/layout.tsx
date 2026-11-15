@@ -5,11 +5,12 @@ import { CompareProvider } from '../context/CompareContext';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { CompareFloatingBar } from '../components/products/CompareFloatingBar';
+import { MARKET_CONFIG } from '../lib/market';
 
 export const metadata: Metadata = {
   title: 'Retail Counter & Cash Handling Supplies | B2B Wholesale Catalogue',
   description:
-    'Dedicated B2B platform for Counterfeit Note Detector Pens, Money-Counting Bands, Duplicate Credit Card Slip Books, and Numbered Tamper-Evident Bank Deposit Bags.',
+    'India-focused B2B catalogue for counter and cash-handling supplies. Indicative prices are displayed in INR; supplier details require confirmation.',
 };
 
 export default function RootLayout({
@@ -18,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang={`${MARKET_CONFIG.defaultLanguage}-IN`}>
       <body className="min-h-screen flex flex-col justify-between selection:bg-navy-900 selection:text-white">
         <AuthProvider>
           <CompareProvider>

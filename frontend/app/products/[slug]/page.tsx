@@ -22,6 +22,7 @@ import { Product } from '../../../types';
 import { StockBadge } from '../../../components/ui/Badge';
 import { useCompare } from '../../../context/CompareContext';
 import { EnquiryForm } from '../../../components/enquiry/EnquiryForm';
+import { formatINR } from '../../../lib/market';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -155,11 +156,11 @@ export default function ProductDetailPage() {
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-2 gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-sky-700" />
-              <span>Bulk Commercial Packs</span>
+              <span>Pack details shown where supplied</span>
             </div>
             <div className="flex items-center gap-2">
               <FileCheck className="w-4 h-4 text-emerald-700" />
-              <span>Standard Banking Spec</span>
+              <span>Confirm suitability before purchase</span>
             </div>
           </div>
         </div>
@@ -187,16 +188,20 @@ export default function ProductDetailPage() {
             <div className="mt-4 p-5 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
-                  Indicative Wholesale Price
+                  Indicative Base Price (INR)
                 </div>
                 <div className="text-3xl font-black text-navy-950 mt-1">
-                  ${product.price.toFixed(2)}
-                  <span className="text-sm font-normal text-slate-500 ml-1.5">{product.currency} / pack</span>
+                  {product.priceAvailable === false || product.currency !== 'INR'
+                    ? 'Price on request'
+                    : `${formatINR(product.price)} / pack`}
                 </div>
                 <div className="text-xs text-slate-600 mt-0.5">
                   Packaging: <strong className="text-slate-800">{product.packQuantity}</strong> (Minimum Order: {product.minOrderQuantity} pack)
                 </div>
               </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Demonstration price only. Applicable GST, shipping and other charges are not included; confirm current commercial terms before ordering.
+              </p>
 
               <div className="sm:text-right">
                 <span className="inline-block text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg max-w-xs leading-tight">
@@ -259,7 +264,7 @@ export default function ProductDetailPage() {
             Technical & Material Specifications
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Standard laboratory and manufacturer parameter specifications for commercial auditing.
+            Available listing information only; supplier specifications have not been independently verified.
           </p>
         </div>
 

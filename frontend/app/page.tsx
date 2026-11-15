@@ -18,6 +18,7 @@ import {
 import { fetchApi } from '../lib/api';
 import { Product, Category } from '../types';
 import { ProductCard } from '../components/products/ProductCard';
+import type { LucideIcon } from 'lucide-react';
 
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -42,7 +43,7 @@ export default function HomePage() {
     loadHomeData();
   }, []);
 
-  const categoryIcons: Record<string, any> = {
+  const categoryIcons: Record<string, LucideIcon> = {
     'counterfeit-detector-pens': ShieldCheck,
     'money-counting-bands': Layers,
     'duplicate-slip-books': FileText,
@@ -50,56 +51,62 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-16 pb-16">
+    <div className="space-y-20 pb-20">
       {/* 1. Hero Section */}
-      <section className="relative bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950 text-white overflow-hidden py-16 lg:py-24 border-b border-navy-800">
-        <div className="absolute inset-0 bg-[radial-gradient(#1B365D_1px,transparent_1px)] [background-size:24px_24px] opacity-40" />
+      <section
+        className="relative bg-navy-950 bg-cover bg-center text-white overflow-hidden py-20 lg:py-28 border-b border-navy-800 shadow-lg"
+        style={{
+          backgroundImage:
+            'linear-gradient(115deg, rgba(6, 20, 42, .98) 0%, rgba(12, 38, 73, .94) 58%, rgba(13, 50, 82, .9) 100%)',
+        }}
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(#1B365D_1px,transparent_1px)] [background-size:28px_28px] opacity-30" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-navy-800/80 border border-navy-700 text-sky-400 text-xs font-semibold mb-6">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Certified Retail Point-of-Sale & Cash Management Supplies</span>
+          <div className="max-w-4xl">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-navy-800/90 border border-navy-700 text-sky-400 text-xs sm:text-sm font-bold mb-8 shadow-sm">
+              <Shield className="w-4 h-4 text-sky-400" />
+              <span>India-focused B2B procurement catalogue</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.15]">
               Essential Cash Handling & Loss-Prevention Supplies for Modern Retail
             </h1>
 
-            <p className="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed font-normal">
-              Direct B2B supply of counterfeit detection markers, currency teller bands, manual imprint transaction books, and numbered tamper-evident bank deposit envelopes.
+            <p className="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-normal max-w-3xl">
+              Explore counter and cash-handling supplies for Indian retailers, financial branches, cash-management teams and distributors. Confirm supplier specifications and commercial terms before purchase.
             </p>
 
-            <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
               <Link
                 href="/products"
-                className="px-6 py-3.5 bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold rounded-lg shadow-md hover:shadow-lg transition-all text-center flex items-center justify-center gap-2"
+                className="px-8 py-4 bg-sky-500 hover:bg-sky-400 text-navy-950 font-black rounded-xl shadow-lg hover:shadow-xl transition-all text-center flex items-center justify-center gap-2.5 text-base"
               >
                 <span>Explore Full Catalogue</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-5 h-5" />
               </Link>
 
               <Link
                 href="/enquiry"
-                className="px-6 py-3.5 bg-navy-800/90 hover:bg-navy-800 text-white border border-slate-700 font-semibold rounded-lg text-center transition-colors"
+                className="px-8 py-4 bg-navy-800/90 hover:bg-navy-800 text-white border border-slate-700 font-bold rounded-xl text-center transition-colors text-base"
               >
                 Request Commercial Wholesale Quote
               </Link>
             </div>
 
             {/* Value Highlights */}
-            <div className="mt-12 pt-8 border-t border-navy-800 grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs text-slate-300">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Commercial Volume Packs</span>
+            <div className="mt-14 pt-10 border-t border-navy-800 grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm text-slate-300 font-medium">
+              <div className="flex items-center gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                <span>Indicative prices shown in INR</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Sequential Tamper VOID Security</span>
+              <div className="flex items-center gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                <span>Supplier details require confirmation</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Dispatched from Central Depots</span>
+              <div className="flex items-center gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                <span>Request a business quotation</span>
               </div>
             </div>
           </div>
@@ -110,30 +117,30 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1.5">
               Commercial Product Divisions
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-navy-950">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-navy-950">
               Four Specialized Product Lines
             </h2>
           </div>
           <Link
             href="/products"
-            className="mt-3 md:mt-0 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 hover:text-sky-700 transition-colors"
+            className="mt-3 md:mt-0 inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 hover:text-sky-700 transition-colors"
           >
             <span>View All Available Products</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {categories.map((cat) => {
             const IconComponent = categoryIcons[cat.slug] || ShieldCheck;
             return (
               <Link
                 key={cat._id}
                 href={`/categories/${cat.slug}`}
-                className="group bg-white rounded-xl border border-slate-200 hover:border-navy-300 hover:shadow-cardHover transition-all duration-200 overflow-hidden flex flex-col justify-between"
+                className="group bg-white rounded-2xl border border-slate-200/90 hover:border-navy-300 hover:shadow-cardHover transition-all duration-200 overflow-hidden flex flex-col justify-between"
               >
                 <div className="relative aspect-video bg-slate-100 overflow-hidden">
                   <img
@@ -141,22 +148,22 @@ export default function HomePage() {
                     alt={cat.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-navy-900 text-sky-400 flex items-center justify-center shadow">
-                    <IconComponent className="w-4 h-4" />
+                  <div className="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-navy-900 text-sky-400 flex items-center justify-center shadow-md">
+                    <IconComponent className="w-5 h-5" />
                   </div>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col justify-between">
+                <div className="p-6 flex-1 flex flex-col justify-between">
                   <div>
-                    <h3 className="font-bold text-slate-900 text-base group-hover:text-navy-900 transition-colors">
+                    <h3 className="font-bold text-slate-900 text-lg group-hover:text-navy-900 transition-colors leading-snug">
                       {cat.name}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-500 mt-2.5 line-clamp-3 leading-relaxed">
                       {cat.description}
                     </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-navy-900">
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-navy-900">
                     <span>{cat.productCount || 0} Supplies Available</span>
                     <span className="text-sky-700 group-hover:translate-x-1 transition-transform">
                       Explore &rarr;
@@ -171,18 +178,18 @@ export default function HomePage() {
 
       {/* 3. Featured Products Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1.5">
               Top Commercial Demands
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-navy-950">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-navy-950">
               Featured Retail Cash Supplies
             </h2>
           </div>
           <Link
             href="/products?isFeatured=true"
-            className="mt-2 md:mt-0 text-sm font-semibold text-navy-900 hover:text-sky-700 transition-colors"
+            className="mt-2 md:mt-0 text-sm font-bold text-navy-900 hover:text-sky-700 transition-colors"
           >
             Filter by Featured Only &rarr;
           </Link>
@@ -191,11 +198,11 @@ export default function HomePage() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-96 rounded-xl bg-slate-200 animate-pulse" />
+              <div key={i} className="h-96 rounded-2xl bg-slate-200 animate-pulse" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {featuredProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
@@ -204,51 +211,51 @@ export default function HomePage() {
       </section>
 
       {/* 4. Why Choose Us / Trust & Compliance */}
-      <section className="bg-slate-100/70 border-y border-slate-200 py-16">
+      <section className="bg-slate-100/70 border-y border-slate-200 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-navy-950">
-              Built for Commercial Banking & Retail Loss Prevention
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-navy-950">
+              A practical catalogue for Indian business buyers
             </h2>
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-              Our products are engineered to withstand high-volume retail transactions, banking compliance protocols, and armored courier transit requirements.
+            <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed">
+              Compare the listed product categories and submit an enquiry. Supplier capabilities, technical specifications, bank acceptance and availability must be confirmed before purchase.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-navy-50 text-navy-900 flex items-center justify-center mb-4">
-                <Shield className="w-6 h-6 text-navy-800" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+              <div className="w-14 h-14 rounded-xl bg-navy-50 text-navy-900 flex items-center justify-center mb-4 border border-navy-100">
+                <Shield className="w-7 h-7 text-navy-800" />
               </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">
-                Certified Tamper-Evident Security
+              <h3 className="font-bold text-slate-900 text-lg">
+                Deposit Bag Features
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Bank deposit bags feature specialized high-tack VOID adhesives responding instantly to mechanical tampering, freeze attempts, or heat attacks, ensuring an unbroken chain of custody.
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Confirm bag dimensions, adhesive behaviour, serial numbers, barcode and receipt features with the supplier before placing an order.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-sky-50 text-sky-800 flex items-center justify-center mb-4">
-                <Layers className="w-6 h-6 text-sky-700" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+              <div className="w-14 h-14 rounded-xl bg-sky-50 text-sky-800 flex items-center justify-center mb-4 border border-sky-100">
+                <Layers className="w-7 h-7 text-sky-700" />
               </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">
-                High-Tensile Elastic Calibration
+              <h3 className="font-bold text-slate-900 text-lg">
+                Cash Bundling Bands
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Pure natural crepe rubber formulation offers 700% elongation resilience, preventing premature snapping while preserving banknote edges during long vault containment.
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Material, dimensions, elasticity and suitability for Indian banknotes depend on the selected supplier and must be confirmed.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center mb-4">
-                <FileSpreadsheet className="w-6 h-6 text-emerald-700" />
+            <div className="bg-white p-8 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+              <div className="w-14 h-14 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center mb-4 border border-emerald-100">
+                <FileSpreadsheet className="w-7 h-7 text-emerald-700" />
               </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">
-                Sequential Numbering & NCR Clarity
+              <h3 className="font-bold text-slate-900 text-lg">
+                Manual Transaction Records
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Duplicate credit card slip books and security bags feature pre-printed sequential audit codes for accurate daily till reconciliation and fraud investigation.
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Confirm book format, paper, numbering and the intended use with the supplier. Manual imprinter slips may not suit current card-processing workflows.
               </p>
             </div>
           </div>
@@ -257,24 +264,24 @@ export default function HomePage() {
 
       {/* 5. Business Enquiry CTA Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="bg-navy-950 text-white rounded-2xl p-8 sm:p-12 relative overflow-hidden shadow-xl border border-navy-800">
-          <div className="max-w-2xl relative z-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+        <div className="bg-navy-950 text-white rounded-3xl p-8 sm:p-14 relative overflow-hidden shadow-2xl border border-navy-800">
+          <div className="max-w-3xl relative z-10">
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
               Ready to Equip Your Retail Stores or Financial Branch Network?
             </h2>
-            <p className="mt-3 text-slate-300 text-sm leading-relaxed">
-              Speak with our commercial procurement specialists for custom bag serialization, automated recurring shipments, or pallet-level discounts.
+            <p className="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed">
+              Share your requirements to request product details and a commercial quotation. Prices, applicable taxes, shipping and availability will need confirmation.
             </p>
-            <div className="mt-6 flex flex-wrap gap-4">
+            <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 href="/enquiry"
-                className="px-6 py-3 bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold text-sm rounded-lg shadow-md transition-colors"
+                className="px-8 py-3.5 bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold text-sm sm:text-base rounded-xl shadow-md transition-colors"
               >
                 Submit Commercial RFP / Enquiry
               </Link>
               <Link
                 href="/compare"
-                className="px-6 py-3 bg-navy-900 hover:bg-navy-800 text-slate-200 border border-navy-700 font-semibold text-sm rounded-lg transition-colors"
+                className="px-8 py-3.5 bg-navy-900 hover:bg-navy-800 text-slate-200 border border-navy-700 font-bold text-sm sm:text-base rounded-xl transition-colors"
               >
                 Compare Key Specifications
               </Link>

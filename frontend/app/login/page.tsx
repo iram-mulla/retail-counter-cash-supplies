@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Mail, Lock, AlertCircle, ArrowRight, UserCheck } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function LoginPage() {
@@ -34,17 +34,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoFill = (role: 'admin' | 'customer') => {
-    if (role === 'admin') {
-      setEmail('admin@retailcashsupplies.demo');
-      setPassword('AdminPass123!');
-    } else {
-      setEmail('buyer@apexretail.demo');
-      setPassword('CustomerPass123!');
-    }
-    setError('');
-  };
-
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
@@ -58,30 +47,6 @@ export default function LoginPage() {
           <p className="text-xs text-slate-500 mt-1">
             Access commercial pricing, track enquiries, or manage supply inventories.
           </p>
-        </div>
-
-        {/* Demo Fast-fill Buttons for Reviewers */}
-        <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-slate-700">
-          <div className="font-semibold text-sky-950 mb-1.5 flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-sky-700" />
-            <span>Demonstration Reviewer Credentials:</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemoFill('admin')}
-              className="py-1.5 px-2 bg-white hover:bg-sky-100 border border-sky-300 rounded text-[11px] font-semibold text-sky-900 text-center transition-colors"
-            >
-              Fill Admin Account
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('customer')}
-              className="py-1.5 px-2 bg-white hover:bg-sky-100 border border-sky-300 rounded text-[11px] font-semibold text-sky-900 text-center transition-colors"
-            >
-              Fill Customer Account
-            </button>
-          </div>
         </div>
 
         {/* Login Form */}

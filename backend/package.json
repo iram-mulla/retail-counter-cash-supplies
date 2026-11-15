@@ -4,11 +4,11 @@
   "description": "REST API backend for Retail Counter & Cash Handling Supplies",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "nodemon src/server.ts",
-    "build": "tsc",
+    "dev": "node ./node_modules/nodemon/bin/nodemon.js --exec \"node ./node_modules/ts-node/dist/bin.js\" src/server.ts",
+    "build": "node ./node_modules/typescript/bin/tsc",
     "start": "node dist/server.js",
-    "seed": "ts-node src/scripts/seed.ts",
-    "test:api": "ts-node src/scripts/testApi.ts"
+    "seed": "node ./node_modules/ts-node/dist/bin.js src/scripts/seed.ts",
+    "test:api": "node ./node_modules/ts-node/dist/bin.js src/scripts/testApi.ts"
   },
   "keywords": [
     "express",

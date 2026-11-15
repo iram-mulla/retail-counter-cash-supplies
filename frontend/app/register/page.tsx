@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Mail, Lock, User, Building, Phone, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, User, Building, Phone, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { INDIAN_STATES_AND_UTS, isValidGSTIN, isValidIndianPinCode, isValidPhone } from '../../lib/market';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,6 +16,11 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [gstin, setGstin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,7 +30,27 @@ export default function RegisterPage() {
     setError('');
 
     try {
-      await register(name, email, password, companyName, phone);
+      if (!isValidPhone(phone)) {
+        throw new Error('Enter a valid Indian mobile number or an international number with country code.');
+      }
+      if (!isValidIndianPinCode(postalCode)) {
+        throw new Error('Enter a valid six-digit Indian PIN code.');
+      }
+      if (gstin.trim() && !isValidGSTIN(gstin.trim())) {
+        throw new Error('Enter a valid GSTIN format, or leave the field blank.');
+      }
+      await register({
+        name,
+        email,
+        password,
+        companyName,
+        phone,
+        state,
+        city,
+        postalCode,
+        businessAddress,
+        gstin: gstin.trim() || undefined,
+      });
       router.push('/');
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please check the provided information.');
@@ -44,7 +70,7 @@ export default function RegisterPage() {
             Open a B2B Trade Account
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Access discounted corporate supply pricing and expedited quotation processing.
+            Register your business contact and delivery location for B2B enquiries.
           </p>
         </div>
 
@@ -69,9 +95,43 @@ export default function RegisterPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. David Miller"
+                    placeholder="Full name"
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">State / Union Territory *</label>
+                  <select required value={state} onChange={(e) => setState(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    <option value="">Select a state or UT</option>
+                    {INDIAN_STATES_AND_UTS.map((item) => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">City *</label>
+                  <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Business Address *</label>
+                <div className="relative">
+                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <textarea required minLength={5} maxLength={500} value={businessAddress} onChange={(e) => setBusinessAddress(e.target.value)} placeholder="Building, street, area and locality" rows={2} className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">PIN Code *</label>
+                  <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} placeholder="6-digit PIN code" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">GSTIN <span className="normal-case tracking-normal text-slate-500">(optional)</span></label>
+                  <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="15-character GSTIN" maxLength={15} className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+                  <p className="text-[11px] text-slate-500 mt-1">Format check only; this does not verify registration or active status.</p>
                 </div>
               </div>
 
@@ -86,7 +146,7 @@ export default function RegisterPage() {
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g. Miller Supermarkets Ltd"
+                    placeholder="Business or organisation name"
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"
                   />
                 </div>
@@ -122,7 +182,7 @@ export default function RegisterPage() {
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="+91 98765 43210"
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"
                   />
                 </div>

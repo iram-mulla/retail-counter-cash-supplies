@@ -17,6 +17,7 @@ import {
 import { fetchApi } from '../../lib/api';
 import { DashboardStats } from '../../types';
 import { EnquiryStatusBadge, StockBadge } from '../../components/ui/Badge';
+import { formatIndianDate } from '../../lib/market';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -90,7 +91,7 @@ export default function AdminDashboardPage() {
           Executive Commercial Dashboard
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Real-time catalogue overview, inventory status, and incoming B2B commercial enquiries.
+          Catalogue, stock-status and enquiry counts from the current database records.
         </p>
       </div>
 
@@ -214,7 +215,7 @@ export default function AdminDashboardPage() {
                       <EnquiryStatusBadge status={enq.status} />
                     </td>
                     <td className="py-3 px-4 text-slate-500">
-                      {new Date(enq.createdAt).toLocaleDateString()}
+                      {formatIndianDate(enq.createdAt)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Link

@@ -20,6 +20,7 @@ import {
 import { fetchApi } from '../../../lib/api';
 import { Enquiry, EnquiryStatus } from '../../../types';
 import { EnquiryStatusBadge } from '../../../components/ui/Badge';
+import { formatBusinessAddress, formatIndianDate, formatIndianDateTime, formatPhone } from '../../../lib/market';
 
 function AdminEnquiriesContent() {
   const searchParams = useSearchParams();
@@ -187,6 +188,7 @@ function AdminEnquiriesContent() {
                       <div className="font-bold text-slate-900">{enq.customerName}</div>
                       <div className="text-[11px] text-slate-500">{enq.businessName}</div>
                       <div className="text-[10px] text-slate-400">{enq.email}</div>
+                      <div className="text-[10px] text-slate-500">{formatPhone(enq.phone)}</div>
                     </td>
                     <td className="py-3 px-4 max-w-xs">
                       <div className="font-semibold text-slate-800 truncate">
@@ -203,7 +205,7 @@ function AdminEnquiriesContent() {
                       <EnquiryStatusBadge status={enq.status} />
                     </td>
                     <td className="py-3 px-4 text-slate-500">
-                      {new Date(enq.createdAt).toLocaleDateString()}
+                      {formatIndianDate(enq.createdAt)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
@@ -260,7 +262,7 @@ function AdminEnquiriesContent() {
                   Enquiry Dossier #{selectedEnquiry._id.slice(-6).toUpperCase()}
                 </h3>
                 <div className="text-xs text-slate-500">
-                  Received on {new Date(selectedEnquiry.createdAt).toLocaleString()}
+                  Received on {formatIndianDateTime(selectedEnquiry.createdAt)}
                 </div>
               </div>
               <button
@@ -303,8 +305,18 @@ function AdminEnquiriesContent() {
                   href={`tel:${selectedEnquiry.phone}`}
                   className="text-slate-800 font-mono font-medium"
                 >
-                  {selectedEnquiry.phone}
+                  {formatPhone(selectedEnquiry.phone)}
                 </a>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <span className="text-slate-500">Business address:</span>
+                <strong className="text-slate-900 text-right">
+                  {formatBusinessAddress(selectedEnquiry)}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">GSTIN:</span>
+                <strong className="text-slate-900">{selectedEnquiry.gstin || 'Not provided'}</strong>
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-slate-200">
                 <span className="text-slate-500">Requisition Target:</span>

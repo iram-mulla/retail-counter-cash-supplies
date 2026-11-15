@@ -10,6 +10,12 @@ export interface User {
   role: UserRole;
   companyName?: string;
   phone?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  postalCode?: string;
+  businessAddress?: string;
+  gstin?: string;
 }
 
 export interface Category {
@@ -34,7 +40,9 @@ export interface Product {
   description: string;
   shortDescription: string;
   images: string[];
-  price: number;
+  price: number | null;
+  pricePaise?: number | null;
+  priceAvailable?: boolean;
   currency: string;
   packQuantity: string;
   minOrderQuantity: number;
@@ -59,6 +67,14 @@ export interface Enquiry {
   message: string;
   status: EnquiryStatus;
   adminNotes?: string;
+  userId?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  postalCode?: string;
+  businessAddress?: string;
+  gstin?: string;
+  history?: Array<{ status: EnquiryStatus; notes?: string; changedAt: string; changedBy?: string }>;
   createdAt: string;
   updatedAt: string;
 }

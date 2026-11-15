@@ -18,6 +18,7 @@ import {
 import { fetchApi } from '../../../lib/api';
 import { Product, Category, StockStatus } from '../../../types';
 import { StockBadge } from '../../../components/ui/Badge';
+import { formatINR } from '../../../lib/market';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -110,7 +111,7 @@ export default function AdminProductsPage() {
     setCategoryId(typeof p.category === 'object' ? p.category._id : p.category);
     setShortDescription(p.shortDescription);
     setDescription(p.description);
-    setPrice(p.price);
+    setPrice(p.price ?? 0);
     setPackQuantity(p.packQuantity);
     setMinOrderQuantity(p.minOrderQuantity);
     setStockStatus(p.stockStatus);
@@ -160,7 +161,7 @@ export default function AdminProductsPage() {
         shortDescription: shortDescription.trim(),
         description: description.trim(),
         price: Number(price),
-        currency: 'USD',
+        currency: 'INR',
         packQuantity: packQuantity.trim(),
         minOrderQuantity: Number(minOrderQuantity),
         stockStatus,
@@ -303,7 +304,9 @@ export default function AdminProductsPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
-                      ${product.price.toFixed(2)} {product.currency}
+                      {product.priceAvailable === false || product.currency !== 'INR'
+                        ? 'Price on request'
+                        : formatINR(product.price)}
                     </td>
                     <td className="py-3 px-4 text-slate-600">
                       <div>{product.packQuantity}</div>
@@ -465,7 +468,7 @@ export default function AdminProductsPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Wholesale Price (USD) *
+                    Illustrative price (INR) *
                   </label>
                   <input
                     type="number"

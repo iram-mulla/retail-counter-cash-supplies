@@ -11,6 +11,8 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
       brand,
       minPrice,
       maxPrice,
+      specificationKey,
+      specificationValue,
       stockStatus,
       isFeatured,
       status = 'active',
@@ -56,13 +58,35 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
 
     // Price range filter
     if (minPrice !== undefined || maxPrice !== undefined) {
-      query.price = {};
+      query.priceAvailable = true;
+      query.pricePaise = {};
       if (minPrice !== undefined && minPrice !== '') {
-        query.price.$gte = Number(minPrice);
+        query.pricePaise.$gte = Math.round(Number(minPrice) * 100);
       }
       if (maxPrice !== undefined && maxPrice !== '') {
-        query.price.$lte = Number(maxPrice);
+        query.pricePaise.$lte = Math.round(Number(maxPrice) * 100);
       }
+    }
+
+    const specKey = typeof specificationKey === 'string' ? specificationKey.trim() : '';
+    const specValue = typeof specificationValue === 'string' ? specificationValue.trim() : '';
+    if (Boolean(specKey) !== Boolean(specValue)) {
+      res.status(400).json({
+        success: false,
+        message: 'Both specificationKey and specificationValue are required for specification filtering.',
+      });
+      return;
+    }
+    if (specKey && specValue) {
+      if (!/^[\w ()/:,-]{1,100}$/.test(specKey) || specValue.length > 120) {
+        res.status(400).json({
+          success: false,
+          message: 'Specification filter is invalid.',
+        });
+        return;
+      }
+      const escapedValue = specValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query[`specifications.${specKey}`] = { $regex: escapedValue, $options: 'i' };
     }
 
     // Stock status filter
@@ -91,10 +115,10 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     let sortOptions: Record<string, 1 | -1> = { createdAt: -1 };
     switch (sortBy) {
       case 'price-asc':
-        sortOptions = { price: 1 };
+        sortOptions = { priceAvailable: -1, pricePaise: 1 };
         break;
       case 'price-desc':
-        sortOptions = { price: -1 };
+        sortOptions = { priceAvailable: -1, pricePaise: -1 };
         break;
       case 'name-asc':
         sortOptions = { name: 1 };
@@ -172,6 +196,9 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
 export const createProduct = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const productData = { ...req.body };
+    productData.pricePaise = Math.round(Number(productData.price) * 100);
+    delete productData.price;
+    productData.currency = 'INR';
 
     // Auto-generate slug if not provided
     if (!productData.slug) {
@@ -195,6 +222,15 @@ export const updateProduct = async (req: Request, res: Response, next: NextFunct
   try {
     const { id } = req.params;
     const updateData = { ...req.body };
+    if (updateData.price !== undefined) {
+      updateData.pricePaise = Math.round(Number(updateData.price) * 100);
+      delete updateData.price;
+    }
+    if (updateData.currency !== undefined && updateData.currency !== 'INR') {
+      res.status(400).json({ success: false, message: 'Product currency must be INR.' });
+      return;
+    }
+    updateData.currency = 'INR';
 
     const product = await Product.findByIdAndUpdate(id, updateData, {
       new: true,

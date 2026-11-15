@@ -9,7 +9,7 @@ export const createProductSchema = z.object({
   shortDescription: z.string().min(5).max(300),
   images: z.array(z.string()).default([]),
   price: z.number().nonnegative('Price must be greater than or equal to 0'),
-  currency: z.string().default('USD'),
+  currency: z.literal('INR').default('INR'),
   packQuantity: z.string().min(1, 'Pack quantity is required'),
   minOrderQuantity: z.number().int().positive().default(1),
   stockStatus: z.enum(['in_stock', 'low_stock', 'made_to_order', 'out_of_stock']).default('in_stock'),

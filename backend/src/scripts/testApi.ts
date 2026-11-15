@@ -1,219 +1,437 @@
 import http from 'http';
-import app from '../server';
 import mongoose from 'mongoose';
+import { randomBytes } from 'crypto';
+import { Category } from '../models/Category';
+import { Enquiry } from '../models/Enquiry';
+import { Product } from '../models/Product';
+import { User } from '../models/User';
+import type { Express } from 'express';
 
-// Simple lightweight fetch/request wrapper using node http
+process.env.JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('hex');
+process.env.CLIENT_URL = 'http://localhost:3000';
+const app = (require('../server') as { default: Express }).default;
+const { connectDB } = require('../config/db') as typeof import('../config/db');
+
 function request(
   server: http.Server,
   method: string,
   path: string,
   headers: Record<string, string> = {},
-  body?: any
+  body?: unknown
 ): Promise<{ status: number; headers: http.IncomingHttpHeaders; data: any }> {
   return new Promise((resolve, reject) => {
-    const address = server.address() as any;
+    const address = server.address() as { port: number };
     const req = http.request(
       {
         host: '127.0.0.1',
         port: address.port,
         method,
         path,
-        headers: {
-          'Content-Type': 'application/json',
-          ...headers,
-        },
+        headers: { 'Content-Type': 'application/json', ...headers },
       },
       (res) => {
         let raw = '';
         res.on('data', (chunk) => (raw += chunk));
         res.on('end', () => {
-          let parsed = raw;
+          let data: any = raw;
           try {
-            parsed = JSON.parse(raw);
-          } catch (_) {}
-          resolve({ status: res.statusCode || 0, headers: res.headers, data: parsed });
+            data = JSON.parse(raw);
+          } catch {
+            // Preserve a non-JSON response for a useful assertion failure.
+          }
+          resolve({ status: res.statusCode || 0, headers: res.headers, data });
         });
       }
     );
     req.on('error', reject);
-    if (body) {
-      req.write(typeof body === 'string' ? body : JSON.stringify(body));
-    }
+    if (body !== undefined) req.write(JSON.stringify(body));
     req.end();
   });
 }
 
-async function runTests() {
-  console.log('--- STARTING BACKEND REST API TEST SUITE ---');
-
-  // Start test server on random port
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as any).port;
-  console.log(`[Test Server] Running on ephemeral port ${port}`);
-
+async function runTests(): Promise<void> {
+  console.log('--- STARTING INDIA LOCALIZATION API TESTS ---');
+  const suffix = Date.now().toString();
+  const customerEmail = `customer-${suffix}@example.test`;
+  const adminEmail = `admin-${suffix}@example.test`;
+  const adminPassword = `TestAdmin-${suffix}!`;
+  let server: http.Server | undefined;
+  let categoryId: mongoose.Types.ObjectId | undefined;
+  let testProductId: mongoose.Types.ObjectId | undefined;
   let passed = 0;
   let failed = 0;
 
-  function assert(condition: boolean, testName: string, errorDetail?: any) {
+  const assert = (condition: boolean, name: string, detail?: unknown): void => {
     if (condition) {
-      console.log(` [PASS] ${testName}`);
-      passed++;
+      console.log(` [PASS] ${name}`);
+      passed += 1;
     } else {
-      console.error(` [FAIL] ${testName}`, errorDetail || '');
-      failed++;
+      console.error(` [FAIL] ${name}`, detail || '');
+      failed += 1;
     }
-  }
+  };
 
   try {
-    // 1. Health check
+    await connectDB();
+    const category = await Category.create({
+      name: `Test Cash Supplies ${suffix}`,
+      slug: `test-cash-supplies-${suffix}`,
+      description: 'Temporary API-test category.',
+      displayOrder: 999,
+    });
+    categoryId = category._id as mongoose.Types.ObjectId;
+
+    const legacySku = `LEGACY-${suffix}`;
+    await Product.collection.insertOne({
+      name: 'Temporary Legacy Price Product',
+      slug: `temporary-legacy-price-${suffix}`,
+      category: category._id,
+      brand: 'Temporary Test',
+      sku: legacySku,
+      description: 'Temporary legacy price migration fixture.',
+      shortDescription: 'Temporary migration fixture.',
+      images: [],
+      price: 234.56,
+      currency: 'USD',
+      packQuantity: 'Temporary test pack',
+      minOrderQuantity: 1,
+      stockStatus: 'out_of_stock',
+      specifications: {},
+      status: 'active',
+    });
+    await mongoose.disconnect();
+    await connectDB();
+    const migratedLegacyProduct = await Product.collection.findOne({ sku: legacySku });
+    assert(
+      migratedLegacyProduct?.legacyPrice === 234.56 &&
+        migratedLegacyProduct.legacyCurrency === 'USD' &&
+        migratedLegacyProduct.pricePaise === null &&
+        migratedLegacyProduct.priceAvailable === false &&
+        migratedLegacyProduct.currency === 'INR' &&
+        !Object.prototype.hasOwnProperty.call(migratedLegacyProduct, 'price'),
+      'Legacy prices are retained as unavailable and are not converted'
+    );
+
+    const testProduct = await Product.create({
+      name: 'Temporary India API Test Product',
+      slug: `temporary-india-api-test-${suffix}`,
+      category: category._id,
+      brand: 'Test Demonstration',
+      sku: `TEST-${suffix}`,
+      description: 'Temporary API-test listing with no supplier claims.',
+      shortDescription: 'Temporary India API-test product.',
+      images: [],
+      pricePaise: 1234,
+      currency: 'INR',
+      packQuantity: 'Pack details to be confirmed',
+      minOrderQuantity: 1,
+      stockStatus: 'out_of_stock',
+      specifications: { 'Supplier data status': 'Not verified' },
+      disclaimer: 'Temporary test record.',
+    });
+    testProductId = testProduct._id as mongoose.Types.ObjectId;
+
+    await User.create({
+      name: 'Temporary API Administrator',
+      email: adminEmail,
+      password: adminPassword,
+      role: 'admin',
+      country: 'India',
+    });
+
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
+
     const health = await request(server, 'GET', '/api/health');
-    assert(health.status === 200 && health.data.status === 'ok', 'GET /api/health returns 200 OK');
+    assert(
+      health.status === 200 && health.data.status === 'ok' && health.data.database === 'connected',
+      'Health endpoint confirms API and database readiness'
+    );
 
-    // 2. Customer Registration
-    const testEmail = `tester_${Date.now()}@apexretail.demo`;
-    const regRes = await request(server, 'POST', '/api/auth/register', {}, {
-      name: 'Automated Tester',
-      email: testEmail,
-      password: 'SecurePassword123!',
-      companyName: 'Quality Assurance Inc',
-      phone: '+1 555-0100',
+    const allowedOrigin = await request(server, 'GET', '/api/health', {
+      Origin: 'http://localhost:3000',
     });
-    assert(regRes.status === 201 && regRes.data.success === true, 'POST /api/auth/register creates user & returns 201', regRes.data);
-    const customerToken = regRes.data.token;
-
-    // 3. Customer Profile
-    const meRes = await request(server, 'GET', '/api/auth/me', {
-      Authorization: `Bearer ${customerToken}`,
+    assert(
+      allowedOrigin.headers['access-control-allow-origin'] === 'http://localhost:3000',
+      'CORS allows the configured local frontend origin'
+    );
+    const untrustedOrigin = await request(server, 'GET', '/api/health', {
+      Origin: 'https://untrusted.example',
     });
-    assert(meRes.status === 200 && meRes.data.user.email === testEmail, 'GET /api/auth/me returns authenticated customer profile', meRes.data);
+    assert(
+      !untrustedOrigin.headers['access-control-allow-origin'],
+      'CORS does not grant access to untrusted origins'
+    );
 
-    // 4. Admin Login with Seed Account
-    const adminLoginRes = await request(server, 'POST', '/api/auth/login', {}, {
-      email: 'admin@retailcashsupplies.demo',
-      password: 'AdminPass123!',
+    const registration = {
+      name: 'Temporary API Customer',
+      email: customerEmail,
+      password: 'TestCustomer-Password1!',
+      companyName: 'Temporary Test Retail Ltd',
+      phone: '+91 98765 43210',
+      country: 'India',
+      state: 'Maharashtra',
+      city: 'Pune',
+      postalCode: '411001',
+      businessAddress: 'Test Building, Market Road',
+      gstin: '',
+    };
+    const registrationResponse = await request(server, 'POST', '/api/auth/register', {}, registration);
+    assert(
+      registrationResponse.status === 201 && registrationResponse.data.user.role === 'customer',
+      'Registration creates a customer account',
+      registrationResponse.data
+    );
+    const customerToken = registrationResponse.data.token;
+
+    const storedCustomer = await User.findOne({ email: customerEmail }).select('+password');
+    assert(
+      !!storedCustomer?.password &&
+        storedCustomer.password !== registration.password &&
+        (await storedCustomer.comparePassword(registration.password)),
+      'Registration stores a bcrypt hash and returns the registered customer profile'
+    );
+    assert(
+      registrationResponse.data.user.country === 'India' &&
+        registrationResponse.data.user.postalCode === '411001',
+      'Customer profile includes Indian business location fields',
+      registrationResponse.data.user
+    );
+
+    const invalidRegistration = await request(server, 'POST', '/api/auth/register', {}, {
+      ...registration,
+      email: `invalid-${suffix}@example.test`,
+      phone: '12345',
     });
-    assert(adminLoginRes.status === 200 && adminLoginRes.data.user.role === 'admin', 'POST /api/auth/login logs in admin with role: admin', adminLoginRes.data);
-    const adminToken = adminLoginRes.data.token;
+    assert(invalidRegistration.status === 400, 'Invalid mobile number is rejected');
 
-    // 5. Customer cannot access Admin endpoint (RBAC check)
-    const unauthorizedRes = await request(server, 'GET', '/api/admin/stats', {
-      Authorization: `Bearer ${customerToken}`,
+    const login = await request(server, 'POST', '/api/auth/login', {}, {
+      email: customerEmail,
+      password: registration.password,
     });
-    assert(unauthorizedRes.status === 403, 'RBAC: Customer blocked from /api/admin/stats with 403 Forbidden', unauthorizedRes.status);
+    assert(login.status === 200 && login.data.user.role === 'customer', 'Customer login succeeds');
 
-    // 6. Admin can access Admin stats
-    const statsRes = await request(server, 'GET', '/api/admin/stats', {
-      Authorization: `Bearer ${adminToken}`,
+    const customerHeaders = { Authorization: `Bearer ${customerToken}` };
+    const profile = await request(server, 'GET', '/api/auth/me', customerHeaders);
+    assert(
+      profile.status === 200 && profile.data.user.state === 'Maharashtra',
+      'Current customer profile returns Indian address fields',
+      profile.data
+    );
+
+    const adminLogin = await request(server, 'POST', '/api/auth/login', {}, {
+      email: adminEmail,
+      password: adminPassword,
     });
-    assert(statsRes.status === 200 && statsRes.data.stats.totalProducts >= 12, 'GET /api/admin/stats returns full dashboard KPI metrics', statsRes.data);
+    assert(adminLogin.status === 200 && adminLogin.data.user.role === 'admin', 'Administrator login succeeds');
+    const adminHeaders = { Authorization: `Bearer ${adminLogin.data.token}` };
 
-    // 7. Categories Listing
-    const catRes = await request(server, 'GET', '/api/categories');
-    assert(catRes.status === 200 && catRes.data.categories.length === 4, 'GET /api/categories returns 4 core product categories', catRes.data);
+    const forbidden = await request(server, 'GET', '/api/admin/stats', customerHeaders);
+    assert(forbidden.status === 403, 'Customer is denied access to admin APIs');
 
-    // 8. Category by Slug
-    const singleCatRes = await request(server, 'GET', '/api/categories/counterfeit-detector-pens');
-    assert(singleCatRes.status === 200 && singleCatRes.data.category.slug === 'counterfeit-detector-pens', 'GET /api/categories/:slug returns single category with productCount', singleCatRes.data);
+    const stats = await request(server, 'GET', '/api/admin/stats', adminHeaders);
+    assert(stats.status === 200 && stats.data.stats.totalProducts >= 1, 'Dashboard stats use database records');
 
-    // 9. Product Listing & Filtering
-    const prodRes = await request(server, 'GET', '/api/products?category=counterfeit-detector-pens');
-    assert(prodRes.status === 200 && prodRes.data.products.length >= 3, 'GET /api/products?category=... filters properly', prodRes.data);
+    const categories = await request(server, 'GET', '/api/categories');
+    assert(categories.status === 200 && categories.data.categories.some((item: any) => item._id === category._id.toString()), 'Category API returns database categories');
 
-    // 10. Product Search
-    const searchRes = await request(server, 'GET', '/api/products?search=tamper-evident');
-    assert(searchRes.status === 200 && searchRes.data.products.length >= 1, 'GET /api/products?search=... performs full-text query', searchRes.data);
+    const categoryResponse = await request(server, 'GET', `/api/categories/${category.slug}`);
+    assert(categoryResponse.status === 200, 'Category slug lookup succeeds');
 
-    // 11. Distinct Brands
-    const brandsRes = await request(server, 'GET', '/api/products/meta/brands');
-    assert(brandsRes.status === 200 && brandsRes.data.brands.length > 0, 'GET /api/products/meta/brands returns brand list', brandsRes.data);
+    const productList = await request(server, 'GET', `/api/products?category=${category.slug}`);
+    assert(
+      productList.status === 200 &&
+        productList.data.products[0]?.currency === 'INR' &&
+        productList.data.products[0]?.price === 12.34 &&
+        productList.data.products[0]?.pricePaise === 1234,
+      'Product API returns rupees while persisting integer paise',
+      productList.data
+    );
 
-    // 12. Single Product Detail
-    const singleProdRes = await request(server, 'GET', '/api/products/quickcheck-dual-spectrum-detector-pen');
-    assert(singleProdRes.status === 200 && singleProdRes.data.product.sku === 'QCK-PEN-01', 'GET /api/products/:slug returns rich specifications', singleProdRes.data);
-    const testProductId = singleProdRes.data.product._id;
-    const testCategoryId = singleProdRes.data.product.category._id;
+    const categoryPageTwo = await request(
+      server,
+      'GET',
+      `/api/products?category=${category.slug}&limit=1&page=2`
+    );
+    assert(
+      categoryPageTwo.status === 200 &&
+        categoryPageTwo.data.page === 2 &&
+        categoryPageTwo.data.total === 2 &&
+        categoryPageTwo.data.products.length === 1,
+      'Product category listing supports pagination'
+    );
 
-    // 13. Admin Create Product
-    const newProdRes = await request(server, 'POST', '/api/products', {
-      Authorization: `Bearer ${adminToken}`,
-    }, {
-      name: 'Test Temporary Pen',
-      brand: 'QuickCheck',
-      sku: `TMP-SKU-${Date.now()}`,
-      category: testCategoryId,
-      description: 'Test temporary description for product lifecycle testing',
-      shortDescription: 'Short temporary description',
-      price: 9.99,
-      packQuantity: 'Pack of 1',
-      stockStatus: 'in_stock',
-      specifications: { 'Nib': 'Felt' },
+    const searchQuery = new URLSearchParams({ search: 'Temporary India API Test' });
+    const search = await request(server, 'GET', `/api/products?${searchQuery.toString()}`);
+    assert(search.status === 200 && search.data.products.length >= 1, 'Product search returns matching database records');
+
+    const specQuery = new URLSearchParams({
+      specificationKey: 'Supplier data status',
+      specificationValue: 'not verified',
     });
-    assert(newProdRes.status === 201 && newProdRes.data.success === true, 'Admin POST /api/products creates new product', newProdRes.data);
-    const createdProductId = newProdRes.data.product._id;
+    const specificationFilter = await request(server, 'GET', `/api/products?${specQuery.toString()}`);
+    assert(
+      specificationFilter.status === 200 &&
+        specificationFilter.data.products.some((item: any) => item.sku === testProduct.sku),
+      'Specification filters match product fields without case sensitivity'
+    );
 
-    // 14. Admin Update Product
-    const updateProdRes = await request(server, 'PUT', `/api/products/${createdProductId}`, {
-      Authorization: `Bearer ${adminToken}`,
-    }, {
-      price: 11.50,
+    const literalSpecificationFilter = await request(
+      server,
+      'GET',
+      '/api/products?specificationKey=Supplier%20data%20status&specificationValue=.*'
+    );
+    assert(
+      literalSpecificationFilter.status === 200 &&
+        literalSpecificationFilter.data.products.length === 0,
+      'Specification filter values are treated as literal text'
+    );
+
+    const incompleteSpecificationFilter = await request(
+      server,
+      'GET',
+      '/api/products?specificationKey=Supplier%20data%20status'
+    );
+    assert(incompleteSpecificationFilter.status === 400, 'Incomplete specification filters are rejected');
+
+    const invalidSpecificationFilter = await request(
+      server,
+      'GET',
+      '/api/products?specificationKey=%24where&specificationValue=x'
+    );
+    assert(invalidSpecificationFilter.status === 400, 'Unsafe specification field names are rejected');
+
+    const brands = await request(server, 'GET', '/api/products/meta/brands');
+    assert(brands.status === 200 && brands.data.brands.includes('Test Demonstration'), 'Brand metadata reflects products');
+
+    const detail = await request(server, 'GET', `/api/products/${testProduct.slug}`);
+    assert(detail.status === 200 && detail.data.product.sku === testProduct.sku, 'Product detail lookup succeeds');
+
+    const createProduct = await request(server, 'POST', '/api/products', adminHeaders, {
+      name: 'Temporary Admin-Created Product',
+      brand: 'Test Demonstration',
+      sku: `CREATE-${suffix}`,
+      category: category._id.toString(),
+      description: 'Temporary admin-created product for API verification.',
+      shortDescription: 'Temporary API test product.',
+      price: 99.95,
+      currency: 'INR',
+      packQuantity: 'Test pack',
+      stockStatus: 'out_of_stock',
+      specifications: { 'Supplier data status': 'Not verified' },
+    });
+    assert(
+      createProduct.status === 201 &&
+        createProduct.data.product.price === 99.95 &&
+        createProduct.data.product.pricePaise === 9995,
+      'Product creation stores INR in integer paise',
+      createProduct.data
+    );
+    const createdProductId = createProduct.data.product._id;
+
+    const updateProduct = await request(server, 'PUT', `/api/products/${createdProductId}`, adminHeaders, {
+      price: 11.5,
       stockStatus: 'low_stock',
     });
-    assert(updateProdRes.status === 200 && updateProdRes.data.product.price === 11.50, 'Admin PUT /api/products/:id updates product details', updateProdRes.data);
+    assert(
+      updateProduct.status === 200 &&
+        updateProduct.data.product.price === 11.5 &&
+        updateProduct.data.product.pricePaise === 1150,
+      'Product update preserves paise accuracy',
+      updateProduct.data
+    );
 
-    // 15. Admin Delete Product
-    const delProdRes = await request(server, 'DELETE', `/api/products/${createdProductId}`, {
-      Authorization: `Bearer ${adminToken}`,
-    });
-    assert(delProdRes.status === 200 && delProdRes.data.success === true, 'Admin DELETE /api/products/:id deletes product successfully', delProdRes.data);
+    const deleteProduct = await request(server, 'DELETE', `/api/products/${createdProductId}`, adminHeaders);
+    assert(deleteProduct.status === 200, 'Administrator can delete a temporary product');
 
-    // 16. Submit B2B Customer Enquiry
-    const enqRes = await request(server, 'POST', '/api/enquiries', {}, {
-      customerName: 'Marcus Vance',
-      businessName: 'Metro Cash Management Services',
-      email: 'mvance@metrocash.demo',
-      phone: '+1 555-876-5432',
-      productId: testProductId,
-      productName: 'QuickCheck Dual-Spectrum Counterfeit Detector Pen',
+    const enquiryPayload = {
+      customerName: registration.name,
+      businessName: registration.companyName,
+      email: customerEmail,
+      phone: registration.phone,
+      country: registration.country,
+      state: registration.state,
+      city: registration.city,
+      postalCode: registration.postalCode,
+      businessAddress: registration.businessAddress,
+      gstin: '',
+      productId: testProductId?.toString(),
       requiredQuantity: 50,
-      message: 'Need wholesale quote for regional retail chains.',
-    });
-    assert(enqRes.status === 201 && enqRes.data.success === true, 'POST /api/enquiries stores inquiry & sends 201 response', enqRes.data);
-    const createdEnquiryId = enqRes.data.enquiry.id;
+      message: 'Please provide an indicative quotation for this demonstration item.',
+    };
+    const enquiryResponse = await request(server, 'POST', '/api/enquiries', customerHeaders, enquiryPayload);
+    assert(enquiryResponse.status === 201, 'Registered customer can submit an enquiry', enquiryResponse.data);
+    const enquiryId = enquiryResponse.data.enquiry.id;
+    const storedEnquiry = await Enquiry.findById(enquiryId);
+    assert(
+      !!storedEnquiry &&
+        storedEnquiry.userId?.toString() === registrationResponse.data.user.id &&
+        storedEnquiry.history.length === 1,
+      'Enquiry is linked to its customer and starts a history record'
+    );
 
-    // 17. Admin List Enquiries
-    const adminEnqRes = await request(server, 'GET', '/api/enquiries', {
-      Authorization: `Bearer ${adminToken}`,
+    const guestResponse = await request(server, 'POST', '/api/enquiries', {}, {
+      ...enquiryPayload,
+      email: `guest-${suffix}@example.test`,
+      productId: undefined,
     });
-    assert(adminEnqRes.status === 200 && adminEnqRes.data.enquiries.length >= 1, 'Admin GET /api/enquiries retrieves customer inquiries', adminEnqRes.data);
+    assert(guestResponse.status === 201, 'Guest enquiries are accepted');
 
-    // 18. Admin Update Enquiry Status
-    const updateEnqStatusRes = await request(server, 'PATCH', `/api/enquiries/${createdEnquiryId}/status`, {
-      Authorization: `Bearer ${adminToken}`,
-    }, {
+    const invalidEnquiry = await request(server, 'POST', '/api/enquiries', {}, {
+      ...enquiryPayload,
+      email: `invalid-enquiry-${suffix}@example.test`,
+      phone: '12345',
+      postalCode: '12345',
+      gstin: 'not-a-gstin',
+    });
+    assert(invalidEnquiry.status === 400, 'Invalid phone, PIN and GSTIN values are rejected');
+
+    const enquiryList = await request(server, 'GET', '/api/enquiries', adminHeaders);
+    assert(enquiryList.status === 200 && enquiryList.data.enquiries.length >= 1, 'Administrator can list enquiries');
+
+    const updateEnquiry = await request(server, 'PATCH', `/api/enquiries/${enquiryId}/status`, adminHeaders, {
       status: 'quoted',
-      adminNotes: 'Price quotation issued at $12.00/unit bulk pricing tier.',
+      adminNotes: 'Illustrative quote in INR; taxes and shipping to be confirmed.',
     });
-    assert(updateEnqStatusRes.status === 200 && updateEnqStatusRes.data.enquiry.status === 'quoted', 'Admin PATCH /api/enquiries/:id/status updates status & notes', updateEnqStatusRes.data);
+    assert(
+      updateEnquiry.status === 200 &&
+        updateEnquiry.data.enquiry.status === 'quoted' &&
+        updateEnquiry.data.enquiry.history.length === 2,
+      'Enquiry status changes are recorded in history',
+      updateEnquiry.data
+    );
 
-    // 19. Validation Failure Check (Zod error test)
-    const badEnqRes = await request(server, 'POST', '/api/enquiries', {}, {
-      customerName: '',
-      email: 'not-an-email',
-      requiredQuantity: -5,
+    const invalidCurrency = await request(server, 'POST', '/api/products', adminHeaders, {
+      name: 'Invalid Currency Product',
+      brand: 'Test',
+      sku: `USD-${suffix}`,
+      category: category._id.toString(),
+      description: 'Invalid currency test product description.',
+      shortDescription: 'Invalid currency product.',
+      price: 1,
+      currency: 'USD',
+      packQuantity: 'Test pack',
     });
-    assert(badEnqRes.status === 400 && badEnqRes.data.success === false && badEnqRes.data.errors.length > 0, 'Zod Schema Validation rejects malformed payload with 400 Bad Request', badEnqRes.data);
-
-  } catch (err) {
-    console.error('Test execution error:', err);
-    failed++;
+    assert(invalidCurrency.status === 400, 'Non-INR product currency is rejected');
+  } catch (error) {
+    console.error('[Test] Execution failed:', error);
+    failed += 1;
   } finally {
-    console.log(`\n==============================================`);
+    if (server) {
+      await new Promise<void>((resolve) => server?.close(() => resolve()));
+    }
+    await Promise.all([
+      User.deleteMany({ email: { $in: [customerEmail, adminEmail] } }),
+      Enquiry.deleteMany({ email: { $in: [customerEmail, `guest-${suffix}@example.test`, `invalid-enquiry-${suffix}@example.test`] } }),
+      categoryId ? Product.deleteMany({ category: categoryId }) : Promise.resolve(),
+      categoryId ? Category.deleteOne({ _id: categoryId }) : Promise.resolve(),
+    ]);
+    await mongoose.disconnect();
+    console.log('\n==============================================');
     console.log(`TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);
-    console.log(`==============================================`);
-    server.close();
-    process.exit(failed > 0 ? 1 : 0);
+    console.log('==============================================');
+    process.exitCode = failed > 0 ? 1 : 0;
   }
 }
 
-runTests();
+void runTests();

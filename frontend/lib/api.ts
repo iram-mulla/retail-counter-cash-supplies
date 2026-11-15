@@ -1,4 +1,8 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const configuredApiBase = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE = (
+  configuredApiBase ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:5000/api' : '')
+).replace(/\/+$/, '');
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -12,6 +16,10 @@ export async function fetchApi<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (!API_BASE) {
+    throw new Error('NEXT_PUBLIC_API_URL must be configured for production API requests.');
+  }
+
   const url = `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   // Read client-side token from localStorage if available

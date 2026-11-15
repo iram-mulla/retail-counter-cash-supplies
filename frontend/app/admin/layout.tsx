@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { AdminSidebar } from '../../components/layout/AdminSidebar';
-import { ShieldAlert, ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAuth();
@@ -31,7 +31,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             Administrator Access Required
           </h2>
           <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-            This console is restricted to certified platform administrators. Please sign in with administrator credentials (e.g. <code>admin@retailcashsupplies.demo</code>).
+            This console is restricted to authorized platform administrators. Sign in with an administrator account to continue.
           </p>
           <div className="space-y-3">
             <Link

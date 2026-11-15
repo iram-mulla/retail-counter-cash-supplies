@@ -9,7 +9,18 @@ interface AuthContextType {
   isLoading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string, companyName?: string, phone?: string) => Promise<User>;
+  register: (details: {
+    name: string;
+    email: string;
+    password: string;
+    companyName: string;
+    phone: string;
+    state: string;
+    city: string;
+    postalCode: string;
+    businessAddress: string;
+    gstin?: string;
+  }) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -55,16 +66,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.user;
   };
 
-  const register = async (
-    name: string,
-    email: string,
-    password: string,
-    companyName?: string,
-    phone?: string
-  ): Promise<User> => {
+  const register = async (details: {
+    name: string;
+    email: string;
+    password: string;
+    companyName: string;
+    phone: string;
+    state: string;
+    city: string;
+    postalCode: string;
+    businessAddress: string;
+    gstin?: string;
+  }): Promise<User> => {
     const res = await fetchApi<{ success: boolean; token: string; user: User }>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, companyName, phone }),
+      body: JSON.stringify(details),
     });
 
     if (res.token && typeof window !== 'undefined') {

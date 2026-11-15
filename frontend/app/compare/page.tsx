@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Scale, Trash2, ArrowRight, Check, X, AlertCircle, Send, ChevronRight } from 'lucide-react';
 import { useCompare } from '../../context/CompareContext';
 import { StockBadge } from '../../components/ui/Badge';
+import { formatINR } from '../../lib/market';
 
 export default function ComparePage() {
   const { compareList, removeFromCompare, clearCompare } = useCompare();
@@ -113,12 +114,13 @@ export default function ComparePage() {
             {/* Price Row */}
             <tr className="hover:bg-slate-50/50">
               <td className="p-4 font-semibold text-slate-700 bg-slate-50/40 text-xs uppercase tracking-wider">
-                Indicative Price
+                Indicative Base Price (INR; taxes and shipping excluded)
               </td>
               {compareList.map((p) => (
                 <td key={p._id} className="p-4 font-bold text-navy-950 text-base">
-                  ${p.price.toFixed(2)}{' '}
-                  <span className="text-xs font-normal text-slate-500">{p.currency}</span>
+                  {p.priceAvailable === false || p.currency !== 'INR'
+                    ? 'Price on request'
+                    : formatINR(p.price)}
                 </td>
               ))}
             </tr>

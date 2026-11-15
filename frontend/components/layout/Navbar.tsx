@@ -12,7 +12,7 @@ import {
   LayoutDashboard,
   Menu,
   X,
-  PhoneCall,
+  Globe2,
   ChevronDown,
   Layers,
   FileText,
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCompare } from '../../context/CompareContext';
+import { MARKET_CONFIG } from '../../lib/market';
 
 export const Navbar: React.FC = () => {
   const router = useRouter();
@@ -27,7 +28,6 @@ export const Navbar: React.FC = () => {
   const { compareList } = useCompare();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,25 +47,21 @@ export const Navbar: React.FC = () => {
       name: 'Counterfeit Note Detector Pens',
       slug: 'counterfeit-detector-pens',
       icon: ShieldCheck,
-      desc: 'Chemical and UV verification markers',
     },
     {
       name: 'Money-Counting Elastic Bands',
       slug: 'money-counting-bands',
       icon: Layers,
-      desc: 'High-resilience cash teller straps',
     },
     {
       name: 'Duplicate Credit Card Slip Books',
       slug: 'duplicate-slip-books',
       icon: FileText,
-      desc: 'Carbonless NCR 2-part & 3-part transaction books',
     },
     {
       name: 'Numbered Tamper-Evident Cash Bags',
       slug: 'tamper-evident-deposit-bags',
       icon: Lock,
-      desc: 'High-security VOID serialized bank drop pouches',
     },
   ];
 
@@ -76,21 +72,21 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <PhoneCall className="w-3.5 h-3.5 text-sky-400" />
-              B2B Commercial Hotline: <strong className="text-white">+1 (800) 555-CASH</strong>
+              <Globe2 className="w-3.5 h-3.5 text-sky-400" />
+              <strong className="text-white">India B2B Catalogue</strong>
             </span>
             <span className="hidden md:inline text-slate-500">|</span>
-            <span className="hidden md:inline text-slate-400">
-              Official B2B Retail Counter & Cash Management Catalogue
+            <span className="hidden md:inline text-slate-300">
+              Business catalogue for retail counter and cash-handling supplies
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-amber-400 font-medium text-[11px] bg-navy-900 px-2 py-0.5 rounded border border-navy-800">
-              Demonstration Portal (45% Milestone)
+            <span className="text-amber-400 font-medium text-xs bg-navy-900 px-2.5 py-0.5 rounded border border-navy-800">
+              Indicative {MARKET_CONFIG.currency} pricing · Details subject to confirmation
             </span>
             <Link
               href="/enquiry"
-              className="text-slate-300 hover:text-white transition-colors underline-offset-2 hover:underline"
+              className="text-slate-300 hover:text-white transition-colors underline-offset-2 hover:underline font-medium"
             >
               Request Bulk Quote
             </Link>
@@ -99,35 +95,35 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* Main Branding & Search Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-8 py-4 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
-          <div className="w-10 h-10 rounded-lg bg-navy-900 text-white flex items-center justify-center shadow-md group-hover:bg-navy-800 transition-colors">
-            <ShieldCheck className="w-6 h-6 text-sky-400" />
+        <Link href="/" className="flex items-center gap-2 sm:gap-3.5 group flex-shrink-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-navy-900 text-white flex items-center justify-center shadow-md group-hover:bg-navy-800 transition-colors">
+            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-sky-400" />
           </div>
-          <div>
-            <div className="font-bold text-navy-950 text-base sm:text-lg tracking-tight leading-tight">
+          <div className="min-w-0">
+            <div className="font-extrabold text-navy-950 text-sm sm:text-lg md:text-xl tracking-tight leading-tight whitespace-nowrap">
               Retail Counter & Cash
             </div>
-            <div className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            <div className="text-[10px] sm:text-xs font-bold tracking-wider text-slate-500 uppercase whitespace-nowrap">
               Handling Supplies B2B
             </div>
           </div>
         </Link>
 
         {/* Search Bar (Desktop) */}
-        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xl mx-4">
+        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xl mx-6">
           <div className="relative w-full">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products, brands, SKUs (e.g., detector pen, VOID bags, bands)..."
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-4 pr-11 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-800 focus:bg-white transition-all"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-4 pr-12 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-800 focus:bg-white transition-all shadow-inner"
             />
             <button
               type="submit"
-              className="absolute right-1 top-1 bottom-1 px-3 bg-navy-900 text-white rounded-md hover:bg-navy-800 flex items-center justify-center transition-colors"
+              className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 bg-navy-900 text-white rounded-lg hover:bg-navy-800 flex items-center justify-center transition-colors shadow-sm"
               title="Search"
             >
               <Search className="w-4 h-4" />
@@ -136,16 +132,16 @@ export const Navbar: React.FC = () => {
         </form>
 
         {/* Right Navigation Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           {/* Compare Button */}
           <Link
             href="/compare"
-            className="relative flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+            className="relative flex shrink-0 items-center gap-2 px-2 sm:px-3.5 py-2.5 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors shadow-sm"
           >
             <Scale className="w-4 h-4 text-navy-800" />
             <span className="hidden sm:inline">Compare</span>
             {compareList.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-navy-900 text-white rounded-full text-xs font-bold">
+              <span className="ml-1 px-2 py-0.5 bg-navy-900 text-white rounded-full text-xs font-bold">
                 {compareList.length}
               </span>
             )}
@@ -157,21 +153,21 @@ export const Navbar: React.FC = () => {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-navy-900 bg-navy-50 hover:bg-navy-100 border border-navy-200 rounded-lg transition-colors"
+                  className="hidden sm:flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-bold text-navy-900 bg-navy-50 hover:bg-navy-100 border border-navy-200 rounded-xl transition-colors shadow-sm"
                 >
                   <LayoutDashboard className="w-4 h-4 text-navy-800" />
                   <span>Admin</span>
                 </Link>
               )}
-              <div className="hidden lg:flex flex-col text-right">
-                <span className="text-xs font-semibold text-slate-900 truncate max-w-[130px]">
+              <div className="hidden lg:flex flex-col text-right pl-2">
+                <span className="text-sm font-bold text-slate-900 truncate max-w-[140px]">
                   {user.name}
                 </span>
-                <span className="text-[10px] text-slate-500 capitalize">{user.role}</span>
+                <span className="text-xs text-slate-500 capitalize">{user.role}</span>
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200 transition-colors"
+                className="p-2.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 transition-colors"
                 title="Log out"
               >
                 <LogOut className="w-4 h-4" />
@@ -181,14 +177,14 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-navy-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className="flex shrink-0 items-center gap-1.5 px-2 sm:px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:text-navy-900 hover:bg-slate-50 rounded-xl transition-colors"
               >
                 <UserIcon className="w-4 h-4" />
-                <span>Sign In</span>
+                <span className="hidden sm:inline">Sign In</span>
               </Link>
               <Link
                 href="/register"
-                className="hidden sm:inline-flex items-center px-3.5 py-2 text-sm font-medium text-white bg-navy-900 hover:bg-navy-800 rounded-lg shadow-sm transition-colors"
+                className="hidden sm:inline-flex items-center px-4 py-2.5 text-sm font-bold text-white bg-navy-900 hover:bg-navy-800 rounded-xl shadow-sm transition-colors"
               >
                 Register B2B
               </Link>
@@ -198,9 +194,9 @@ export const Navbar: React.FC = () => {
           {/* Mobile Menu Hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-slate-700 hover:bg-slate-100 rounded-lg"
+            className="md:hidden shrink-0 p-1.5 sm:p-2 text-slate-700 hover:bg-slate-100 rounded-lg"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
           </button>
         </div>
       </div>
@@ -211,7 +207,7 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center space-x-1">
             <Link
               href="/products"
-              className="px-3.5 py-2.5 font-semibold text-slate-700 hover:text-navy-900 hover:bg-white border-b-2 border-transparent hover:border-navy-900 transition-all"
+              className="px-4 py-3 font-bold text-slate-700 hover:text-navy-900 hover:bg-white border-b-2 border-transparent hover:border-navy-900 transition-all"
             >
               All Products
             </Link>
@@ -220,7 +216,7 @@ export const Navbar: React.FC = () => {
               <Link
                 key={cat.slug}
                 href={`/categories/${cat.slug}`}
-                className="px-3.5 py-2.5 font-medium text-slate-600 hover:text-navy-900 hover:bg-white border-b-2 border-transparent hover:border-navy-900 transition-all flex items-center gap-1.5"
+                className="px-4 py-3 font-semibold text-slate-600 hover:text-navy-900 hover:bg-white border-b-2 border-transparent hover:border-navy-900 transition-all flex items-center gap-1.5"
               >
                 <span>{cat.name}</span>
               </Link>
@@ -230,7 +226,7 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center space-x-4">
             <Link
               href="/enquiry"
-              className="font-medium text-navy-800 hover:text-sky-700 py-2.5 flex items-center gap-1 text-xs uppercase tracking-wider"
+              className="font-bold text-navy-800 hover:text-sky-700 py-3 flex items-center gap-1 text-xs uppercase tracking-wider"
             >
               Wholesale Enquiries &rarr;
             </Link>
@@ -247,24 +243,24 @@ export const Navbar: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products..."
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-10 py-2 text-sm"
+              className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-10 py-2.5 text-sm"
             />
             <button
               type="submit"
-              className="absolute right-1 top-1 bottom-1 px-3 bg-navy-900 text-white rounded-md"
+              className="absolute right-1.5 top-1.5 bottom-1.5 px-3 bg-navy-900 text-white rounded-md"
             >
               <Search className="w-4 h-4" />
             </button>
           </form>
 
           <div className="space-y-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-2 py-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
               Product Categories
             </div>
             <Link
               href="/products"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 rounded-lg"
+              className="block px-3 py-2 text-sm font-bold text-slate-800 hover:bg-slate-100 rounded-lg"
             >
               View Full Product Catalogue
             </Link>
@@ -273,7 +269,7 @@ export const Navbar: React.FC = () => {
                 key={cat.slug}
                 href={`/categories/${cat.slug}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
               >
                 <cat.icon className="w-4 h-4 text-navy-800" />
                 <span>{cat.name}</span>
@@ -299,7 +295,7 @@ export const Navbar: React.FC = () => {
             <Link
               href="/enquiry"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 rounded-lg"
+              className="block px-3 py-2 text-sm font-bold text-navy-900 hover:bg-navy-50 rounded-lg"
             >
               Submit Commercial Enquiry
             </Link>
@@ -308,7 +304,7 @@ export const Navbar: React.FC = () => {
               <Link
                 href="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-sm font-semibold text-sky-800 bg-sky-50 rounded-lg"
+                className="block px-3 py-2 text-sm font-bold text-sky-800 bg-sky-50 rounded-lg"
               >
                 Admin Management Dashboard
               </Link>
@@ -319,14 +315,14 @@ export const Navbar: React.FC = () => {
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2 px-4 text-sm font-medium text-slate-800 border border-slate-300 rounded-lg"
+                  className="w-full text-center py-2.5 px-4 text-sm font-semibold text-slate-800 border border-slate-300 rounded-lg"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2 px-4 text-sm font-medium text-white bg-navy-900 rounded-lg"
+                  className="w-full text-center py-2.5 px-4 text-sm font-bold text-white bg-navy-900 rounded-lg"
                 >
                   Register B2B Account
                 </Link>

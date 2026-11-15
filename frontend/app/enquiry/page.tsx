@@ -14,6 +14,7 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { EnquiryForm } from '../../components/enquiry/EnquiryForm';
+import { MARKET_CONFIG } from '../../lib/market';
 
 function EnquiryContent() {
   const searchParams = useSearchParams();
@@ -70,15 +71,15 @@ function EnquiryContent() {
                 <Clock className="w-4 h-4 text-sky-700 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-800 block">Response Window</strong>
-                  Standard quotation turn-around is within 24 business hours.
+                  Response time will be confirmed by the business after receiving your enquiry.
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <FileCheck2 className="w-4 h-4 text-emerald-700 flex-shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-slate-800 block">Net 30 Invoicing</strong>
-                  Approved corporate retail accounts qualify for commercial credit payment terms.
+                  <strong className="text-slate-800 block">Commercial Terms</strong>
+                  Pricing, applicable taxes, shipping and payment terms are confirmed in the quotation.
                 </div>
               </div>
 
@@ -86,15 +87,15 @@ function EnquiryContent() {
                 <ShieldCheck className="w-4 h-4 text-navy-800 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-slate-800 block">Custom Serialization</strong>
-                  Pre-assigned sequential barcodes and branch numbering available for deposit envelopes.
+                  Ask the supplier to confirm any serialisation or branch identification requirements.
                 </div>
               </div>
             </div>
 
             <div className="pt-4 border-t border-slate-100">
               <div className="text-xs text-slate-500 mb-1">Direct Procurement Line:</div>
-              <div className="font-bold text-navy-950 text-base">+1 (800) 555-0199</div>
-              <div className="text-[11px] text-slate-400">Available Mon–Fri 8am–6pm EST</div>
+              <div className="font-bold text-navy-950 text-base">{MARKET_CONFIG.contacts.phone}</div>
+              <div className="text-[11px] text-slate-400">Business hours: To be updated</div>
             </div>
           </div>
         </div>

@@ -2,10 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import { User } from '../models/User';
 import { signToken, setAuthCookie, clearAuthCookie } from '../utils/jwt';
 import { ENV } from '../config/env';
+import { timingSafeEqual } from 'crypto';
 
 export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { name, email, password, companyName, phone } = req.body;
+    const { name, email, password, companyName, phone, country, state, city, postalCode, businessAddress, gstin } = req.body;
 
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
@@ -23,6 +24,12 @@ export const register = async (req: Request, res: Response, next: NextFunction):
       role: 'customer',
       companyName,
       phone,
+      country,
+      state,
+      city,
+      postalCode,
+      businessAddress,
+      gstin,
     });
 
     const token = signToken({
@@ -44,6 +51,12 @@ export const register = async (req: Request, res: Response, next: NextFunction):
         role: newUser.role,
         companyName: newUser.companyName,
         phone: newUser.phone,
+        country: newUser.country,
+        state: newUser.state,
+        city: newUser.city,
+        postalCode: newUser.postalCode,
+        businessAddress: newUser.businessAddress,
+        gstin: newUser.gstin,
       },
     });
   } catch (error) {
@@ -92,6 +105,12 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
         role: user.role,
         companyName: user.companyName,
         phone: user.phone,
+        country: user.country,
+        state: user.state,
+        city: user.city,
+        postalCode: user.postalCode,
+        businessAddress: user.businessAddress,
+        gstin: user.gstin,
       },
     });
   } catch (error) {
@@ -129,6 +148,12 @@ export const getMe = async (req: Request, res: Response, next: NextFunction): Pr
         role: user.role,
         companyName: user.companyName,
         phone: user.phone,
+        country: user.country,
+        state: user.state,
+        city: user.city,
+        postalCode: user.postalCode,
+        businessAddress: user.businessAddress,
+        gstin: user.gstin,
       },
     });
   } catch (error) {
@@ -141,7 +166,17 @@ export const seedAdmin = async (req: Request, res: Response, next: NextFunction)
   try {
     const { name, email, password, setupSecret } = req.body;
 
-    if (setupSecret !== ENV.ADMIN_SETUP_SECRET) {
+    if (!ENV.ADMIN_SETUP_SECRET || ENV.ADMIN_SETUP_SECRET.length < 32) {
+      res.status(503).json({ success: false, message: 'Administrator provisioning is not configured.' });
+      return;
+    }
+
+    const submittedSecret = Buffer.from(setupSecret);
+    const configuredSecret = Buffer.from(ENV.ADMIN_SETUP_SECRET);
+    if (
+      submittedSecret.length !== configuredSecret.length ||
+      !timingSafeEqual(submittedSecret, configuredSecret)
+    ) {
       res.status(403).json({
         success: false,
         message: 'Invalid setup secret key. Admin provisioning denied.',
@@ -149,21 +184,19 @@ export const seedAdmin = async (req: Request, res: Response, next: NextFunction)
       return;
     }
 
-    let admin = await User.findOne({ email: email.toLowerCase() });
-    if (admin) {
-      admin.role = 'admin';
-      admin.password = password; // Will be hashed via pre-save hook
-      await admin.save();
-    } else {
-      admin = await User.create({
-        name,
-        email: email.toLowerCase(),
-        password,
-        role: 'admin',
-        companyName: 'Platform Administrator',
-      });
+    const existingAdmin = await User.exists({ role: 'admin' });
+    if (existingAdmin) {
+      res.status(409).json({ success: false, message: 'An administrator account has already been provisioned.' });
+      return;
     }
 
+    const admin = await User.create({
+      name,
+      email: email.toLowerCase(),
+      password,
+      role: 'admin',
+      companyName: 'Platform Administrator',
+    });
     res.status(200).json({
       success: true,
       message: 'Administrator account configured successfully.',

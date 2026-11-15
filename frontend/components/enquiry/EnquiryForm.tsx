@@ -5,6 +5,13 @@ import { Send, CheckCircle2, AlertCircle, Building, Mail, Phone, User, PackageCh
 import { fetchApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { Product } from '../../types';
+import {
+  INDIAN_STATES_AND_UTS,
+  isValidGSTIN,
+  isValidIndianPinCode,
+  isValidPhone,
+  MARKET_CONFIG,
+} from '../../lib/market';
 
 interface EnquiryFormProps {
   initialProductId?: string;
@@ -20,6 +27,11 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
   const [businessName, setBusinessName] = useState(user?.companyName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [state, setState] = useState(user?.state || '');
+  const [city, setCity] = useState(user?.city || '');
+  const [postalCode, setPostalCode] = useState(user?.postalCode || '');
+  const [businessAddress, setBusinessAddress] = useState(user?.businessAddress || '');
+  const [gstin, setGstin] = useState(user?.gstin || '');
   const [productId, setProductId] = useState(initialProductId);
   const [productName, setProductName] = useState(initialProductName);
   const [requiredQuantity, setRequiredQuantity] = useState(50);
@@ -37,6 +49,11 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
       if (!email) setEmail(user.email);
       if (!businessName && user.companyName) setBusinessName(user.companyName);
       if (!phone && user.phone) setPhone(user.phone);
+      if (!state && user.state) setState(user.state);
+      if (!city && user.city) setCity(user.city);
+      if (!postalCode && user.postalCode) setPostalCode(user.postalCode);
+      if (!businessAddress && user.businessAddress) setBusinessAddress(user.businessAddress);
+      if (!gstin && user.gstin) setGstin(user.gstin);
     }
   }, [user]);
 
@@ -52,7 +69,10 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
           }
         }
       })
-      .catch(() => {});
+      .catch((error: Error) => {
+        console.error('Unable to load enquiry product options:', error);
+        setErrorMessage('Product options could not be loaded. You can still submit a general enquiry.');
+      });
   }, [initialProductId, initialProductName]);
 
   const handleProductSelect = (id: string) => {
@@ -71,11 +91,26 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
     setErrorMessage('');
 
     try {
+      if (!isValidPhone(phone)) {
+        throw new Error('Enter a valid Indian mobile number or an international number with country code.');
+      }
+      if (!isValidIndianPinCode(postalCode)) {
+        throw new Error('Enter a valid six-digit Indian PIN code.');
+      }
+      if (gstin.trim() && !isValidGSTIN(gstin.trim())) {
+        throw new Error('Enter a valid GSTIN format, or leave the field blank.');
+      }
       const payload = {
         customerName: customerName.trim(),
         businessName: businessName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
+        country: MARKET_CONFIG.countryName,
+        state,
+        city: city.trim(),
+        postalCode: postalCode.trim(),
+        businessAddress: businessAddress.trim(),
+        gstin: gstin.trim() || undefined,
         productId: productId || undefined,
         productName: productName.trim() || undefined,
         requiredQuantity: Number(requiredQuantity),
@@ -181,7 +216,7 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
               required
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="e.g. Apex Supermarket Group Ltd"
+              placeholder="Business or organisation name"
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none"
             />
           </div>
@@ -215,10 +250,37 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+1 (555) 000-0000"
+              placeholder="+91 98765 43210"
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none"
             />
           </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">State / Union Territory *</label>
+          <select required value={state} onChange={(e) => setState(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none">
+            <option value="">Select a state or UT</option>
+            {INDIAN_STATES_AND_UTS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">City *</label>
+          <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">PIN Code *</label>
+          <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} placeholder="6-digit PIN code" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">GSTIN <span className="normal-case tracking-normal text-slate-500">(optional)</span></label>
+          <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="15-character GSTIN" maxLength={15} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none" />
+          <p className="text-[11px] text-slate-500 mt-1">Format check only; GST registration and active status are not verified.</p>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Business Address *</label>
+          <textarea required minLength={5} maxLength={500} rows={2} value={businessAddress} onChange={(e) => setBusinessAddress(e.target.value)} placeholder="Building, street, area and locality" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-navy-800 focus:outline-none" />
         </div>
       </div>
 
@@ -276,7 +338,7 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
         <div className="text-xs text-slate-500">
-          Commercial desks typically reply within 1 business day with official tiered pricing.
+          Response time, pricing, applicable taxes and delivery charges will be confirmed by the business.
         </div>
         <button
           type="submit"
