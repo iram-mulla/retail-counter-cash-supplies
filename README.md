@@ -66,4 +66,4 @@ The database connection migrates legacy product amounts without converting them:
 
 Product specs, compatibility, stock and prices require supplier confirmation. No RBI, bank or other regulatory approval is claimed. GSTIN checks validate format only, not registration or active status. Applicable GST is not calculated automatically.
 
-See [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md), [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md), [`DEVELOPMENT_PLAN.md`](./DEVELOPMENT_PLAN.md), [`TESTING_REPORT.md`](./TESTING_REPORT.md) and [`PROGRESS_REPORT.md`](./PROGRESS_REPORT.md).
+See [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md), [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md), [`DEVELOPMENT_PLAN.md`](./DEVELOPMENT_PLAN.md), [`TESTING_REPORT.md`](./TESTING_REPORT.md), [`PROGRESS_REPORT.md`](./PROGRESS_REPORT.md), [`PROJECT_COMPLETION_REPORT.md`](./PROJECT_COMPLETION_REPORT.md) and [`COMMERCE_FUTURE_PLAN.md`](./COMMERCE_FUTURE_PLAN.md). The commerce plan is design-only; checkout, payments and order tracking are not implemented.

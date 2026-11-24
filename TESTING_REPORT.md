@@ -49,6 +49,10 @@ Start MongoDB first. If the Windows MongoDB service is unavailable, create a loc
 - `npm run seed:backend` run twice in the isolated database — **PASS** (four categories, twelve products; no users or enquiries added)
 - Local HTTP smoke check — **PASS** (API health returned `ok`; four categories and twelve INR products; `/products` returned HTTP 200)
 - `git diff --check` — **PASS**
+- Live local MongoDB and demo seed — **PASS** (four categories and twelve demonstration products)
+- Live API health — **PASS** (`ok`, database `connected`)
+- Live homepage — **PASS** (HTTP 200)
+- Live product catalogue — **PASS** (HTTP 200)
 
 The homepage and forms were visually checked previously at mobile/desktop widths. The latest mobile filter drawer interactions have not yet been visually exercised; manually test them after starting both servers.
 

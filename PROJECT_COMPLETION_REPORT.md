@@ -2,9 +2,9 @@
 
 ## Status summary
 
-Status: PARTIALLY COMPLETE
+Status: COMPLETE WITHIN THE APPROVED CATALOGUE/ENQUIRY MVP
 
-The project is aligned to the approved first milestone, not the full PRD roadmap. The repository documentation explicitly states the delivered implementation is the first 45% scope: storefront catalogue and product discovery, comparison, customer enquiries, and admin product/category/enquiry workflows.
+The approved first-milestone scope is complete: storefront catalogue, product discovery, comparison, customer enquiries, authentication and admin product/category/enquiry workflows. The repository is not a full PRD commerce platform because checkout, payments and order tracking are conditional features that require separate stakeholder approval and external integration credentials.
 
 ## Requirement status matrix
 
@@ -16,9 +16,9 @@ The project is aligned to the approved first milestone, not the full PRD roadmap
 | Product catalogue | COMPLETE (approved scope) | Product listing, detail, filters, category pages and comparison are present and tested | No broader commerce catalogue scope beyond approved milestone |
 | Enquiries | COMPLETE (approved scope) | Guest and customer enquiries persist and status updates are handled | Optional email automation and external notification service remain external |
 | Admin dashboard | COMPLETE (approved scope) | Product/category/enquiry management workflows are in place | Additional enterprise admin enhancement is optional |
-| Testing | COMPLETE (approved scope) | Backend build and API suite pass; frontend build passes | No full PRD-wide regression suite is in place |
-| Render deployment | PARTIALLY COMPLETE | Repo architecture supports Render deployment; actual cloud service not configured in this session | Must be configured in the Render dashboard with env vars |
-| Vercel deployment | PARTIALLY COMPLETE | Repo architecture supports Vercel deployment; actual cloud service not configured in this session | Must be configured in the Vercel dashboard with production API URL |
+| Testing | COMPLETE (approved scope) | Backend and frontend builds pass; 34/34 API integration tests pass; live HTTP smoke checks pass | Final stakeholder-provided mobile branding/content review remains an operational release activity |
+| Render deployment | PREPARED, NOT DEPLOYED | Repo architecture and deployment guide support Render | Configure the Render service, MongoDB Atlas and production environment variables |
+| Vercel deployment | PREPARED, NOT DEPLOYED | Repo architecture and deployment guide support Vercel | Configure the Vercel project and production API URL |
 
 ## Evidence of implementation
 
@@ -28,14 +28,15 @@ The project is aligned to the approved first milestone, not the full PRD roadmap
 - `README.md` documents the intended Vercel + Render deployment pattern
 - `backend/src/` and `frontend/app/` contain the implemented catalogue and admin functionality
 
-## Actual completion estimate
+## Verified completion estimate
 
-Estimated overall completion: 45%
+- Approved catalogue/enquiry MVP: **100% complete**
+- Full PRD conditional commerce roadmap: **not implemented and not represented as complete**
 
-This is the current honest completion estimate based on actual implementation and the repository’s own approved milestone documentation.
+This is the honest completion estimate based on the PRD, stakeholder scope decision and actual local verification.
 
 ## Final conclusion
 
-The project is ready for demonstration within the approved 45% milestone scope. It is not a 100% PRD-complete commerce platform, and it should not be represented as such.
+The project is ready for demonstration and release preparation within the approved catalogue/enquiry MVP scope. It is not a 100% PRD-complete commerce platform, and it should not be represented as such.
 
 The remaining gaps are specifically for later roadmap phases such as checkout, payments, order tracking, broader commerce workflows, and deployment configuration outside the local codebase.
