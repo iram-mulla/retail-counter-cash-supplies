@@ -53,6 +53,7 @@ async function runTests(): Promise<void> {
   console.log('--- STARTING INDIA LOCALIZATION API TESTS ---');
   const suffix = Date.now().toString();
   const customerEmail = `customer-${suffix}@example.test`;
+  const secondCustomerEmail = `customer2-${suffix}@example.test`;
   const adminEmail = `admin-${suffix}@example.test`;
   const adminPassword = `TestAdmin-${suffix}!`;
   let server: http.Server | undefined;
@@ -413,6 +414,77 @@ async function runTests(): Promise<void> {
       packQuantity: 'Test pack',
     });
     assert(invalidCurrency.status === 400, 'Non-INR product currency is rejected');
+
+    // Mobile customer extensions: My Enquiries & Profile Editing
+    const unauthMyEnquiries = await request(server, 'GET', '/api/enquiries/my');
+    assert(unauthMyEnquiries.status === 401, 'Unauthenticated GET /api/enquiries/my is rejected with 401');
+
+    const myEnquiries = await request(server, 'GET', '/api/enquiries/my', customerHeaders);
+    assert(
+      myEnquiries.status === 200 &&
+        myEnquiries.data.enquiries.length === 1 &&
+        myEnquiries.data.enquiries[0].adminNotes === undefined &&
+        myEnquiries.data.enquiries[0].history.every((h: any) => h.notes === undefined),
+      'Customer GET /api/enquiries/my returns own enquiries without internal admin notes',
+      myEnquiries.data
+    );
+
+    const myEnquiryDetail = await request(server, 'GET', `/api/enquiries/my/${enquiryId}`, customerHeaders);
+    assert(
+      myEnquiryDetail.status === 200 &&
+        myEnquiryDetail.data.enquiry._id === enquiryId &&
+        myEnquiryDetail.data.enquiry.adminNotes === undefined,
+      'Customer GET /api/enquiries/my/:id returns own enquiry safely'
+    );
+
+    const secondCustomerReg = await request(server, 'POST', '/api/auth/register', {}, {
+      ...registration,
+      name: 'Second Business Buyer',
+      email: secondCustomerEmail,
+    });
+    const secondHeaders = { Authorization: `Bearer ${secondCustomerReg.data.token}` };
+    const crossCustomerRead = await request(server, 'GET', `/api/enquiries/my/${enquiryId}`, secondHeaders);
+    assert(crossCustomerRead.status === 403, 'Customer B cannot access Customer A enquiry (403)');
+
+    const profileUpdate = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      companyName: 'Updated Cash Supplies Pvt Ltd',
+      city: 'Mumbai',
+      postalCode: '400001',
+      gstin: '27AABCU9603R1ZM',
+    });
+    assert(
+      profileUpdate.status === 200 &&
+        profileUpdate.data.user.companyName === 'Updated Cash Supplies Pvt Ltd' &&
+        profileUpdate.data.user.city === 'Mumbai' &&
+        profileUpdate.data.user.role === 'customer',
+      'Customer PATCH /api/auth/me updates permitted profile fields',
+      profileUpdate.data
+    );
+
+    const invalidProfilePhone = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      phone: '12345',
+    });
+    assert(invalidProfilePhone.status === 400, 'PATCH /api/auth/me rejects invalid phone');
+
+    const invalidProfilePin = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      postalCode: '012345',
+    });
+    assert(invalidProfilePin.status === 400, 'PATCH /api/auth/me rejects invalid PIN code');
+
+    const invalidProfileGstin = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      gstin: 'BADGSTIN',
+    });
+    assert(invalidProfileGstin.status === 400, 'PATCH /api/auth/me rejects invalid GSTIN');
+
+    const roleEscalation = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      role: 'admin',
+    });
+    assert(roleEscalation.status === 400, 'PATCH /api/auth/me rejects role escalation attempts');
+
+    const emailChangeAttempt = await request(server, 'PATCH', '/api/auth/me', customerHeaders, {
+      email: `hijack-${suffix}@example.test`,
+    });
+    assert(emailChangeAttempt.status === 400, 'PATCH /api/auth/me rejects unauthorized email updates');
   } catch (error) {
     console.error('[Test] Execution failed:', error);
     failed += 1;
@@ -421,7 +493,7 @@ async function runTests(): Promise<void> {
       await new Promise<void>((resolve) => server?.close(() => resolve()));
     }
     await Promise.all([
-      User.deleteMany({ email: { $in: [customerEmail, adminEmail] } }),
+      User.deleteMany({ email: { $in: [customerEmail, secondCustomerEmail, adminEmail] } }),
       Enquiry.deleteMany({ email: { $in: [customerEmail, `guest-${suffix}@example.test`, `invalid-enquiry-${suffix}@example.test`] } }),
       categoryId ? Product.deleteMany({ category: categoryId }) : Promise.resolve(),
       categoryId ? Category.deleteOne({ _id: categoryId }) : Promise.resolve(),

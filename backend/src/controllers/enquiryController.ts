@@ -70,6 +70,90 @@ export const createEnquiry = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+function sanitizeCustomerEnquiry(enquiry: any) {
+  const plain = typeof enquiry.toObject === 'function' ? enquiry.toObject() : enquiry;
+  const { adminNotes: _omitAdminNotes, history, ...rest } = plain;
+  return {
+    ...rest,
+    history: Array.isArray(history)
+      ? history.map((entry: any) => ({
+          status: entry.status,
+          changedAt: entry.changedAt,
+        }))
+      : [],
+  };
+}
+
+export const getMyEnquiries = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
+      return;
+    }
+
+    const { page = '1', limit = '20' } = req.query;
+    const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+    const limitNum = Math.max(1, Math.min(50, parseInt(limit as string, 10) || 20));
+    const skip = (pageNum - 1) * limitNum;
+
+    const filter = { userId: req.user.userId };
+    const [enquiries, total] = await Promise.all([
+      Enquiry.find(filter).select('-adminNotes').sort({ createdAt: -1 }).skip(skip).limit(limitNum),
+      Enquiry.countDocuments(filter),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      enquiries: enquiries.map(sanitizeCustomerEnquiry),
+      total,
+      page: pageNum,
+      totalPages: Math.ceil(total / limitNum),
+      limit: limitNum,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyEnquiryById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
+      return;
+    }
+
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(404).json({ success: false, message: 'Enquiry not found.' });
+      return;
+    }
+
+    const enquiry = await Enquiry.findById(id)
+      .select('-adminNotes')
+      .populate('productId', 'name slug sku price pricePaise priceAvailable currency images');
+
+    if (!enquiry) {
+      res.status(404).json({ success: false, message: 'Enquiry not found.' });
+      return;
+    }
+
+    if (!enquiry.userId || enquiry.userId.toString() !== req.user.userId) {
+      res.status(403).json({
+        success: false,
+        message: 'Access denied. You do not have permission to view this enquiry.',
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      enquiry: sanitizeCustomerEnquiry(enquiry),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getEnquiries = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { status, page = '1', limit = '15', search } = req.query;

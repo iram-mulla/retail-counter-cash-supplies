@@ -5,9 +5,12 @@
   "scripts": {
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
+    "dev:mobile": "npm --prefix mobile start",
+    "android:mobile": "npm --prefix mobile run android",
     "build:backend": "npm --prefix backend run build",
     "build:frontend": "npm --prefix frontend run build",
     "seed:backend": "npm --prefix backend run seed",
-    "test:api": "npm --prefix backend run test:api"
+    "test:api": "npm --prefix backend run test:api",
+    "test:mobile": "npm --prefix mobile test"
   }
 }
