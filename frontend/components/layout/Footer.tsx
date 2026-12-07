@@ -103,6 +103,16 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <a
+                  href="/store-flyer.pdf"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  View Store Flyer (PDF)
+                </a>
+              </li>
+              <li>
                 <Link href="/admin" className="hover:text-white transition-colors">
                   Administration Console
                 </Link>
