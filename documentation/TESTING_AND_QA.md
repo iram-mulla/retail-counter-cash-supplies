@@ -40,6 +40,27 @@ not touch production data.
 > workspace `package.json` and reintroduce a removed `file:..` self-dependency. `npm --prefix`
 > is safe for running existing scripts (`test`, `lint`, `build`).
 
+## Native Android release build
+
+The signed release is built locally with the installed Android SDK, not EAS.
+
+| Item | Value |
+|---|---|
+| JDK | Temurin 21 |
+| Android SDK | Local Android SDK configured through `ANDROID_HOME` |
+| Gradle | Wrapper 9.4.1, invoked as `org.gradle.wrapper.GradleWrapperMain` |
+| Signing | External keystore under `%USERPROFILE%\rcs-release\release.keystore`, loaded from gitignored `mobile/android/keystore.properties` |
+| Production URL | `EXPO_PUBLIC_API_URL=https://retail-cash-backend.onrender.com/api` passed in the build environment |
+
+**Path constraint:** the repository path contains spaces and `&`. Gradle canonicalises mapped
+drives, so `subst` and the wrapper-JAR workaround are not sufficient: CMake/Ninja object paths and
+the JS bundling command still contain `&`, which `cmd.exe /C` interprets as a command separator.
+The release build therefore runs from a real path without `&`/spaces (for example
+`C:\rcs-build`), and the artifacts are copied back to `mobile/releases/`.
+
+The build environment sets the production URL; Expo's `.env` loader does not overwrite an
+already-defined process variable, so the dev-only `mobile/.env` cannot leak into the release.
+
 ## Backend API coverage (44 tests)
 
 Includes:
@@ -76,6 +97,29 @@ Includes:
   - removed the unsupported top-level `splash` field (the `expo-splash-screen` plugin remains),
   - installed the missing `expo-font` peer dependency for `@expo/vector-icons`.
   Re-run: 20/20 checks pass.
+
+## Live Render API verification (2026-12-01)
+
+Base URL: `https://retail-cash-backend.onrender.com/api`. Checks were read-only or used invalid
+payloads/credentials so that **no production records were created or modified**.
+
+| Request | Result | Assessment |
+|---|---|---|
+| `GET /health` | `200`, `status: ok`, `database: connected`, `environment: production` | PASS |
+| `GET /categories` | `200`, `count: 0` | Reachable, but production catalogue is empty |
+| `GET /products?limit=2` | `200`, `total: 0` | Reachable, no active products |
+| `GET /products/meta/brands` | `200`, `brands: []` | Reachable, no brands |
+| `GET /enquiries/my` | `401` | Route deployed and auth enforced |
+| `GET /enquiries/my/:id` | `404` global 404 | **Not deployed** |
+| `PATCH /auth/me` | `404` global 404 | **Not deployed** |
+| `POST /auth/login` (empty body) | `400` validation | Route deployed |
+| `POST /auth/register` (empty body) | `400` validation | Route deployed |
+| `POST /enquiries` (empty body) | `400` validation | Route deployed |
+
+Root cause: Render is serving `origin/main` (`b72a9bf`, pre-Phase-4), not the completed commit
+`1364f6e` on `continue/mobile-phases-2-7`. The Atlas database is also unseeded. Both must be
+resolved, with explicit authorization, before authenticated profile editing, enquiry detail and
+catalogue browsing can work against production. See `documentation/BACKEND_API_CHANGES.md`.
 
 ## Not yet performed (environment-dependent)
 

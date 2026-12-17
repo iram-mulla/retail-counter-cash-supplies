@@ -18,7 +18,7 @@ Out of scope (unchanged): shopping cart, checkout, payments and order tracking. 
 | 3 | Native mobile UI (onboarding, auth, catalogue, categories, search, product detail, comparison, enquiry, account, settings) | Complete |
 | 4 | Backend integration (`GET /api/enquiries/my`, `GET /api/enquiries/my/:id`, `PATCH /api/auth/me`) | Complete |
 | 5 | Automated and manual testing | Automated checks complete; physical-device matrix pending |
-| 6 | Android delivery (APK/AAB/EAS) | Build configuration complete; signing/EAS account and real API URL pending |
+| 6 | Android delivery (APK/AAB) | Local Gradle release build configured with external keystore; APK/AAB build in progress |
 | 7 | Documentation | Complete |
 
 ## Implementation summary
@@ -140,11 +140,27 @@ Expo Doctor reports **20/20 checks passed**.
 
   ```powershell
   cd mobile
-  node ".\node_modules\expo\bin\cli" export --platform android --output-dir "C:\Users\IRAM\AppData\Local\Temp\expo-export-mobile"
+  node ".\node_modules\expo\bin\cli" export --platform android --output-dir "$env:LOCALAPPDATA\Temp\expo-export-mobile"
   ```
 
   Result: PASS — 1266 modules bundled into a Hermes bundle (~3.1 MB) with all vector-icon fonts.
 - Next.js production build result: PASS (see `documentation/TESTING_AND_QA.md`).
+
+### Android release build (local Gradle)
+
+The project builds a signed standalone APK/AAB locally with the installed Android SDK; EAS is
+optional. Key environment findings:
+
+- `ANDROID_HOME` must point to the Android SDK installed on the build machine.
+- Release signing uses an external keystore under `%USERPROFILE%\rcs-release\release.keystore`
+  through a gitignored `mobile/android/keystore.properties`; no credentials are in Git.
+- The repository path contains spaces and `&`. Gradle canonicalises the path, so invoking the
+  wrapper JAR directly or mapping a drive letter still leaves `&` in CMake object paths, which
+  breaks `cmd.exe /C` native compiler commands and the JS bundle step.
+- Resolution: build from a real path without `&`/spaces (a copy or worktree of the project). The
+  generated APK/AAB is then copied back to `mobile/releases/`.
+
+Commands and artifact verification are documented in `documentation/ANDROID_RELEASE_GUIDE.md`.
 
 ## Documentation index
 
@@ -154,18 +170,22 @@ Expo Doctor reports **20/20 checks passed**.
 - `documentation/ANDROID_RELEASE_GUIDE.md` — EAS setup, signing, APK/AAB and store steps.
 - `documentation/RELEASE_READINESS.md` — go/no-go checklist, approvals and risks.
 
-## Pending configuration (not fabricated)
+## Release configuration status
 
 | Item | Status | Required action |
 |---|---|---|
-| Live Render API URL | Unknown | Set `EXPO_PUBLIC_API_URL=https://<actual-service>.onrender.com/api` in `mobile/.env` and in the EAS preview/production profiles. |
-| EAS project/account | Not configured | Run `eas init` / `eas login`, link the Expo account and project, then build. |
-| Android signing | Not configured | Let EAS manage credentials, or create a keystore and document it outside the repository. |
+| Live Render API URL | **Confirmed** | `https://retail-cash-backend.onrender.com/api` is used in `mobile/eas.json` (preview + production) and documented in `.env.example`. |
+| Android signing | **Configured locally** | Release keystore at `%USERPROFILE%\rcs-release\release.keystore`; credentials kept outside Git. Never commit them. |
+| Android APK | In progress | Local Gradle release build; see `documentation/ANDROID_RELEASE_GUIDE.md`. |
+| EAS project/account | Optional | Not required for the local Gradle path. `eas init`/`eas login` remain optional. |
 | Company contact details | Placeholder | Replace `MARKET_CONFIG.contacts` values after administrator confirmation. |
 | Legal policy text | Provisional | Publish administrator-approved privacy policy and terms before store release. |
 | Physical-device testing | Not performed | Test on at least one Android device over 4G/5G and one external Wi-Fi network. |
+| Production catalogue data | **Empty** | Atlas database has 0 categories and 0 products. Seeding requires explicit authorization and a backup. |
+| Phase 4 backend deployment | **Not deployed** | Render serves `origin/main` (`b72a9bf`), which predates the Phase 4 routes in `1364f6e`. Merging and redeploying require explicit authorization. |
 
-`mobile/eas.json` intentionally uses `https://<YOUR_RENDER_SERVICE>.onrender.com/api` as a clearly documented placeholder. It must not be replaced with an invented URL.
+`mobile/eas.json` now contains the confirmed Render URL; the release validator still rejects
+placeholders, HTTP, `localhost` and private LAN addresses.
 
 ## Security constraints confirmed
 

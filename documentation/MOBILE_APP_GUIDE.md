@@ -51,7 +51,7 @@ mobile/
 `EXPO_PUBLIC_API_URL` is the only backend setting bundled into the app. Copy
 `mobile/.env.example` to `mobile/.env` (gitignored).
 
-- Release: `https://<actual-render-service>.onrender.com/api`
+- Release (confirmed): `https://retail-cash-backend.onrender.com/api`
 - Local Android emulator only: `http://10.0.2.2:5000/api`
 - Local iOS simulator only: `http://localhost:5000/api`
 
@@ -66,11 +66,13 @@ A release build therefore cannot silently depend on a laptop, Metro, localhost o
 
 ## Networking and session behaviour
 
-- `services/api/client.ts` centralises `fetch`, JSON parsing, timeouts (15 s) and error mapping.
+- `services/api/client.ts` centralises `fetch`, JSON parsing, timeouts (30 s) and error mapping.
 - GET requests retry twice on transient statuses (`408`, `502`, `503`, `504`); mutations never
   retry automatically, preventing duplicate enquiries.
+- Render free instances can sleep. A cold start within the timeout is handled as a slow
+  response; a timeout shows a message suggesting a retry rather than clearing the session.
 - 401 responses trigger a single registered unauthorized handler that clears the session and
-  shows a re-authentication banner.
+  shows a re-authentication banner. Network/timeout failures do **not** clear a saved token.
 - The JWT is stored in `expo-secure-store`. No secrets, database URIs or admin credentials exist
   in the mobile source or bundle.
 - `context/NetworkContext.tsx` monitors connectivity with `@react-native-community/netinfo`;

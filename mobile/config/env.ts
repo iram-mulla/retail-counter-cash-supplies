@@ -56,6 +56,6 @@ export const APP_ENV = {
   apiConfigError: validation.reason || '',
   appName: Constants.expoConfig?.name || 'Retail Cash Supplies',
   appVersion: Constants.expoConfig?.version || '1.0.0',
-  requestTimeoutMs: 15000,
-  healthTimeoutMs: 8000,
+  requestTimeoutMs: 30000,
+  healthTimeoutMs: 15000,
 } as const;

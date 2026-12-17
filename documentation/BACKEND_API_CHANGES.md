@@ -97,6 +97,7 @@ Errors: `400` with `errors[]` for validation failures, `401` when unauthenticate
 | `GET /api/products` | Catalogue list, search, filters, pagination |
 | `GET /api/products/:idOrSlug` | Product detail |
 | `GET /api/categories` | Category list |
+| `GET /api/products/meta/brands` | Brand filter list |
 | `POST /api/enquiries` | Create an enquiry (guest or authenticated) |
 
 ## Verification
@@ -104,3 +105,62 @@ Errors: `400` with `errors[]` for validation failures, `401` when unauthenticate
 `backend/src/scripts/testApi.ts` covers the endpoints above, including customer isolation
 (`403` for another customer's enquiry), admin-only access, profile field restrictions and
 redaction of internal admin notes. Current result: **44 passed, 0 failed**.
+
+## Live Render deployment check (2026-12-01)
+
+Confirmed public base URL: `https://retail-cash-backend.onrender.com/api`.
+
+Read-only checks against the deployed service:
+
+| Request | Result | Meaning |
+|---|---|---|
+| `GET /api/health` | `200`, `database: "connected"`, `environment: "production"` | Render service and Atlas are live |
+| `GET /api/categories` | `200`, `count: 0` | Catalogue database is empty |
+| `GET /api/products` | `200`, `total: 0` | No active products |
+| `GET /api/products/meta/brands` | `200`, `brands: []` | No product brands |
+| `GET /api/enquiries/my` | `401` | Route exists, authentication enforced |
+| `GET /api/enquiries/my/:id` | `404` global handler | **Route not present in deployed build** |
+| `PATCH /api/auth/me` | `404` global handler | **Route not present in deployed build** |
+| `POST /api/auth/login` with `{}` | `400` validation | Route exists |
+| `POST /api/auth/register` with `{}` | `400` validation | Route exists |
+| `POST /api/enquiries` with `{}` | `400` validation | Route exists |
+
+### Deployment discrepancy
+
+The deployed backend does not include the Phase 4 commits. Local `origin/main` is at
+`b72a9bf` ("Add files via upload", which adds only the PRD PDF on top of `f6ccd97`), while the
+mobile work is committed on `continue/mobile-phases-2-7` as `1364f6e`. The Phase 4 routes exist
+and pass locally but were never merged into the branch Render deploys.
+
+Required, not yet performed (needs explicit authorization):
+
+1. Deploy the Phase 4 backend code to the branch Render builds from. Two safe options:
+
+   **Option A — full branch merge (includes the mobile source):**
+
+   ```powershell
+   git checkout main
+   git pull --ff-only origin main
+   git merge --no-ff continue/mobile-phases-2-7 -m "Merge mobile phases 2-7 and deploy Phase 4 API"
+   git push origin main
+   ```
+
+   **Option B — backend-only cherry-pick (smallest production change):**
+
+   ```powershell
+   git checkout main
+   git pull --ff-only origin main
+   git checkout 1364f6e -- backend/src backend/package.json backend/package-lock.json
+   git commit -m "deploy: add Phase 4 mobile API endpoints"
+   git push origin main
+   ```
+
+   Both options require the repository owner's approval; nothing was pushed in this session.
+
+2. Trigger a Render redeploy (or let auto-deploy run) and re-check the two routes above.
+3. Seed the empty Atlas catalogue once with `npm --prefix backend run seed` using the Atlas
+   `MONGODB_URI`. The seed uses `updateOne(..., { upsert: true })` only — it does **not** delete
+   users, enquiries or unrelated products — but it still writes production data, so an Atlas
+   backup and explicit approval are required first.
+
+No production records were created during this verification.
