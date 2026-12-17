@@ -14,7 +14,6 @@
     "next": "^14.2.23",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "retail-counter-cash-handling-supplies-monorepo": "file:..",
     "tailwind-merge": "^2.6.0",
     "zod": "^3.24.1"
   },

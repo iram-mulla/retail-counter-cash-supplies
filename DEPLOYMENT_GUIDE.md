@@ -218,3 +218,16 @@ The repo is correctly structured for Render + Vercel deployment, and the require
 ## 12) Final deployment conclusion
 
 The project is code-complete for the approved local milestone scope and deployable with the intended Render + Vercel architecture, but actual cloud deployment requires live dashboard configuration and credentials that are outside the local repo itself.
+
+## 13) Native mobile app distribution
+
+The Expo app under `mobile/` is a separate native client that reuses the Render API. It is not deployed through Vercel and no mobile store release is configured in this repository.
+
+Before creating a store-ready Android/iOS build:
+
+1. Set `EXPO_PUBLIC_API_URL` to the production Render API URL ending in `/api`. This value is bundled into the app and must be public, with no credentials.
+2. Set unique Android `android.package` and iOS `ios.bundleIdentifier` values in `mobile/app.json`, chosen and controlled by the app owner.
+3. Configure an Expo application/build profile and the required signing credentials in the Expo account.
+4. Build and test the resulting Android/iOS artifacts on target devices before distribution.
+
+Local development uses Expo Go or an emulator and is documented in `PROJECT_RUN_GUIDE.md`. An Android bundle export is not the same as a signed installable store release.

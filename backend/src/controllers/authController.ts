@@ -161,6 +161,67 @@ export const getMe = async (req: Request, res: Response, next: NextFunction): Pr
   }
 };
 
+export const updateMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Not authenticated' });
+      return;
+    }
+
+    const allowedFields = [
+      'name',
+      'companyName',
+      'phone',
+      'country',
+      'state',
+      'city',
+      'postalCode',
+      'businessAddress',
+      'gstin',
+    ] as const;
+
+    const updates: Record<string, string> = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] =
+          field === 'gstin' ? String(req.body[field]).trim().toUpperCase() : String(req.body[field]).trim();
+      }
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.userId,
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedUser) {
+      res.status(404).json({ success: false, message: 'User not found' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully.',
+      user: {
+        id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        companyName: updatedUser.companyName,
+        phone: updatedUser.phone,
+        country: updatedUser.country,
+        state: updatedUser.state,
+        city: updatedUser.city,
+        postalCode: updatedUser.postalCode,
+        businessAddress: updatedUser.businessAddress,
+        gstin: updatedUser.gstin,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Programmatic bootstrap admin utility
 export const seedAdmin = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {

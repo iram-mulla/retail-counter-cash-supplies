@@ -8,10 +8,12 @@ export const MARKET_CONFIG = {
   defaultLanguage: 'en',
   phoneCountryCode: '+91',
   contacts: {
-    address: 'To be updated by administrator',
-    phone: 'To be updated',
-    email: 'To be updated',
-    gstin: 'Not provided',
+    companyName: 'NEWEDGE STORE PRIVATE LIMITED',
+    address: 'Floor No. Ground Floor, Building No. 172/7, Picnic Garden Road, Kolkata, West Bengal 700039',
+    phone: 'To be updated by administrator',
+    email: 'To be updated by administrator',
+    gstin: '19AAJCN0973B1ZH',
+    supportHours: 'Mon-Sat, 09:30 AM-06:30 PM IST (provisional)',
   },
 } as const;
 

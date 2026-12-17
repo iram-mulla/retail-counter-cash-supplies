@@ -12,6 +12,7 @@ The remaining work is not a simple UI polish pass; it includes the unapproved ro
 
 - Frontend: Next.js 14, React 18, TypeScript, Tailwind CSS
 - Backend: Node.js, Express, TypeScript, Mongoose, Zod
+- Mobile: Expo SDK 58, React Native, TypeScript, React Navigation, Expo SecureStore
 - Database: MongoDB
 - Auth: JWT + bcryptjs
 - Validation: Zod on API input
@@ -26,6 +27,12 @@ The remaining work is not a simple UI polish pass; it includes the unapproved ro
 - Admin pages for dashboard, categories, products, enquiries
 - Shared market configuration consumed from the backend config module
 - Indian localization is applied through market settings and INR formatting
+
+### Mobile
+- Separate native Expo application under `mobile/`; it does not embed or copy the web UI
+- Reuses the existing REST API for sign-in, registration, catalogue, product details and enquiries
+- SecureStore is used for the mobile authentication token
+- React Navigation provides native stack and bottom-tab navigation
 
 ### Backend
 - Express REST API under `backend/src/`
@@ -61,13 +68,21 @@ The remaining work is not a simple UI polish pass; it includes the unapproved ro
 - Repeatable local seed script for demo catalogue data
 - Documentation files covering setup, schema, API, testing and progress scope
 
+### Added mobile application (follow-up work)
+
+- Native onboarding, login, registration, home, catalogue, product details, enquiry and account screens
+- Three-slide onboarding highlights discovery, product details and quote requests
+- Android JavaScript bundle export and mobile TypeScript validation pass locally
+- Native device interaction, physical-device API connectivity and store release are not verified here
+
 ### Partially completed
 
 - Homepage polish and conversion-oriented content is present but final brand and supplier detail polish still require business confirmation
 - Some admin workflows are functional but still depend on described business approvals and placeholder metadata
 - Product image handling is URL-based rather than cloud-backed binary upload storage
 - Some specification fields are demo or illustrative only and clearly marked as not verified supplier data
-- Mobile UI has been checked conceptually and documented as needing final manual smoke validation for the latest filter drawer interactions
+- The latest mobile-web filter drawer interactions still require a manual browser walkthrough
+- Native app appearance and API connectivity still require Expo Go/emulator/physical-device testing
 
 ### Missing / not implemented in the approved milestone
 
@@ -137,10 +152,12 @@ The repo contains a testing report with the following results:
 - Backend build: PASS
 - Frontend build: PASS
 - API integration suite: PASS (34/34)
+- Mobile TypeScript check: PASS
+- Android Expo bundle export: PASS
 - Seed idempotency test: PASS
 - Health and HTTP smoke checks: PASS
 
-The project is therefore validated for the approved milestone, but not for a fully expanded PRD or production commerce stack.
+The web/API milestone is validated within its documented scope. The native app is type-checked and bundled for Android, but has not been visually exercised on a device and is not store-release verified.
 
 ## 10) Completion by feature area
 
@@ -155,6 +172,7 @@ The project is therefore validated for the approved milestone, but not for a ful
 | Authentication / authorization | PARTIALLY COMPLETE | 75% |
 | Database and backend APIs | PARTIALLY COMPLETE | 80% |
 | UI/UX quality | PARTIALLY COMPLETE | 75% |
+| Native mobile client | PARTIALLY COMPLETE | Core screens implemented; device testing and production build setup remain |
 | Security hardening | PARTIALLY COMPLETE | 75% |
 | Deployment-integration readiness | PARTIALLY COMPLETE | 40% |
 | Full PRD commerce roadmap | NOT IMPLEMENTED | 0% |
@@ -175,7 +193,8 @@ This is consistent with the repository’s own documented progress report and sh
 2. Confirm external image-storage approach before claiming cloud upload capability
 3. Complete any final mobile UI verification for filter drawer behaviour
 4. Decide whether customer accounts and optional ordering remain intentionally out-of-scope or require re-approval before implementation
-5. Continue with remaining roadmap only if approvals and external integrations are provided
+5. Test the mobile app in Expo Go and on target devices; finalize app identifiers and a signing/build profile before distribution
+6. Continue with remaining roadmap only if approvals and external integrations are provided
 
 ## 13) Final audit conclusion
 

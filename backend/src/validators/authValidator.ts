@@ -26,3 +26,23 @@ export const seedAdminSchema = z.object({
   password: z.string().min(8),
   setupSecret: z.string().min(1, 'Setup secret is required'),
 });
+
+export const updateProfileSchema = z
+  .object({
+    name: z.string().min(2, 'Name must be at least 2 characters').max(100).optional(),
+    companyName: z.string().min(2, 'Company name must be at least 2 characters').max(150).optional(),
+    phone: z
+      .string()
+      .refine(isValidPhone, 'Enter a valid Indian mobile number or international number with country code')
+      .optional(),
+    country: z.string().min(2).max(100).optional(),
+    state: z.enum(INDIAN_STATES_AND_UTS).optional(),
+    city: z.string().min(2, 'City must be at least 2 characters').max(100).optional(),
+    postalCode: z.string().refine(isValidIndianPinCode, 'Enter a valid six-digit Indian PIN code').optional(),
+    businessAddress: z.string().min(5, 'Business address must be at least 5 characters').max(500).optional(),
+    gstin: z
+      .string()
+      .optional()
+      .refine((value) => !value || isValidGSTIN(value), 'Enter a valid GSTIN format'),
+  })
+  .strict();
