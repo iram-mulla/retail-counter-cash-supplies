@@ -305,6 +305,9 @@ async function runTests(): Promise<void> {
     const brands = await request(server, 'GET', '/api/products/meta/brands');
     assert(brands.status === 200 && brands.data.brands.includes('Test Demonstration'), 'Brand metadata reflects products');
 
+    const invalidCategoryBrands = await request(server, 'GET', '/api/products/meta/brands?category=unknown-category');
+    assert(invalidCategoryBrands.status === 200 && invalidCategoryBrands.data.brands.length === 0, 'Unknown category brand filter returns no brands');
+
     const detail = await request(server, 'GET', `/api/products/${testProduct.slug}`);
     assert(detail.status === 200 && detail.data.product.sku === testProduct.sku, 'Product detail lookup succeeds');
 

@@ -170,10 +170,10 @@ export const getProductByIdOrSlug = async (req: Request, res: Response, next: Ne
     let product = null;
 
     if (idOrSlug.match(/^[0-9a-fA-F]{24}$/)) {
-      product = await Product.findById(idOrSlug).populate('category', 'name slug icon description');
+      product = await Product.findOne({ _id: idOrSlug, status: 'active' }).populate('category', 'name slug icon description');
     }
     if (!product) {
-      product = await Product.findOne({ slug: idOrSlug }).populate('category', 'name slug icon description');
+      product = await Product.findOne({ slug: idOrSlug, status: 'active' }).populate('category', 'name slug icon description');
     }
 
     if (!product) {
@@ -287,7 +287,11 @@ export const getProductBrands = async (req: Request, res: Response, next: NextFu
         match.category = category;
       } else {
         const found = await Category.findOne({ slug: category });
-        if (found) match.category = found._id;
+        if (!found) {
+          res.status(200).json({ success: true, brands: [] });
+          return;
+        }
+        match.category = found._id;
       }
     }
 
