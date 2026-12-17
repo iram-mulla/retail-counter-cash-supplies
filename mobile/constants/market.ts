@@ -8,12 +8,12 @@ export const MARKET_CONFIG = {
   defaultLanguage: 'en',
   phoneCountryCode: '+91',
   contacts: {
-    companyName: 'Retail Counter & Cash Handling Supplies',
-    address: 'To be confirmed by administrator',
+    companyName: 'NEWEDGE STORE PRIVATE LIMITED',
+    address: 'Floor No. Ground Floor, Building No. 172/7, Picnic Garden Road, Kolkata, West Bengal 700039',
     phone: 'To be confirmed by administrator',
     email: 'To be confirmed by administrator',
     supportHours: 'Mon–Sat, 09:30 AM – 06:30 PM IST (provisional)',
-    gstin: 'Not provided',
+    gstin: '19AAJCN0973B1ZH',
   },
 } as const;
 

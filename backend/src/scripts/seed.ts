@@ -43,18 +43,16 @@ const categoryDefinitions = [
 ];
 
 const products = [
-  { sku: 'QCK-PEN-01', category: 'counterfeit-detector-pens', slug: 'demo-detector-pen-01', priceRupees: 1499 },
-  { sku: 'UMK-MKR-10', category: 'counterfeit-detector-pens', slug: 'demo-detector-pen-02', priceRupees: 2299 },
-  { sku: 'SFC-DT-02', category: 'counterfeit-detector-pens', slug: 'demo-detector-pen-03', priceRupees: 999 },
-  { sku: 'CWR-BND-32', category: 'money-counting-bands', slug: 'demo-cash-bands-01', priceRupees: 499 },
-  { sku: 'BSC-BND-38', category: 'money-counting-bands', slug: 'demo-cash-bands-02', priceRupees: 799 },
-  { sku: 'TPR-BND-64', category: 'money-counting-bands', slug: 'demo-cash-bands-03', priceRupees: 599 },
-  { sku: 'TPR-SLP-02', category: 'duplicate-slip-books', slug: 'demo-slip-books-01', priceRupees: 1199 },
-  { sku: 'CRD-SLP-03', category: 'duplicate-slip-books', slug: 'demo-slip-books-02', priceRupees: 1599 },
-  { sku: 'SWR-SLP-20', category: 'duplicate-slip-books', slug: 'demo-slip-books-03', priceRupees: 899 },
-  { sku: 'VGD-BAG-0912', category: 'tamper-evident-deposit-bags', slug: 'demo-deposit-bags-01', priceRupees: 2499 },
-  { sku: 'SDR-BAG-1216', category: 'tamper-evident-deposit-bags', slug: 'demo-deposit-bags-02', priceRupees: 3499 },
-  { sku: 'SLK-BAG-1015', category: 'tamper-evident-deposit-bags', slug: 'demo-deposit-bags-03', priceRupees: 2799 },
+  { sku: 'MOCK-PEN-001', category: 'counterfeit-detector-pens', slug: 'mock-drimark-detector-pen', brand: 'Dri Mark', priceRupees: 1499, featured: true },
+  { sku: 'MOCK-PEN-002', category: 'counterfeit-detector-pens', slug: 'mock-safescan-detector-pen', brand: 'Safescan', priceRupees: 1299, featured: false },
+  { sku: 'MOCK-PEN-003', category: 'counterfeit-detector-pens', slug: 'mock-controltek-detector-pen', brand: 'CONTROLTEK', priceRupees: 1799, featured: false },
+  { sku: 'MOCK-BAND-001', category: 'money-counting-bands', slug: 'mock-quill-cash-bands', brand: 'Quill', priceRupees: 499, featured: true },
+  { sku: 'MOCK-BAND-002', category: 'money-counting-bands', slug: 'mock-cassida-cash-bands', brand: 'Cassida', priceRupees: 799, featured: false },
+  { sku: 'MOCK-BAND-003', category: 'money-counting-bands', slug: 'mock-royal-cash-bands', brand: 'Royal Sovereign', priceRupees: 599, featured: false },
+  { sku: 'MOCK-SLIP-001', category: 'duplicate-slip-books', slug: 'mock-ncr-slip-book', brand: 'NCR', priceRupees: 1199, featured: true },
+  { sku: 'MOCK-SLIP-002', category: 'duplicate-slip-books', slug: 'mock-rediform-slip-book', brand: 'Rediform', priceRupees: 1599, featured: false },
+  { sku: 'MOCK-BAG-001', category: 'tamper-evident-deposit-bags', slug: 'mock-controltek-deposit-bag', brand: 'CONTROLTEK', priceRupees: 2499, featured: true },
+  { sku: 'MOCK-BAG-002', category: 'tamper-evident-deposit-bags', slug: 'mock-securit-deposit-bag', brand: 'Securit', priceRupees: 2799, featured: false },
 ];
 
 const seedData = async (): Promise<void> => {
@@ -85,7 +83,7 @@ const seedData = async (): Promise<void> => {
             name: `${categoryLabel} — Demonstration Sample ${definition.sku.slice(-2)}`,
             slug: existing?.slug || definition.slug,
             category: categoryIds[definition.category],
-            brand: 'Demonstration',
+            brand: definition.brand,
             sku: definition.sku,
             shortDescription: `Illustrative catalogue entry for ${categoryLabel.toLowerCase()}. Supplier details are not yet verified.`,
             description:
@@ -100,7 +98,7 @@ const seedData = async (): Promise<void> => {
             specifications: {
               'Supplier data status': 'Not verified; confirm product specifications before purchase.',
             },
-            isFeatured: ['QCK-PEN-01', 'CWR-BND-32', 'TPR-SLP-02', 'VGD-BAG-0912'].includes(definition.sku),
+            isFeatured: definition.featured,
             status: 'active',
             disclaimer:
               'Demonstration data only. The INR price is illustrative and is not a supplier quote. Confirm specifications, availability, applicable taxes, shipping and other charges before ordering. No regulatory or bank approval is claimed.',
