@@ -5,6 +5,8 @@ import { Category } from '../models/Category';
 import { Enquiry } from '../models/Enquiry';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
+import { ENV } from '../config/env';
+import { assertDemoSeedEnvironment } from './seed';
 import type { Express } from 'express';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('hex');
@@ -49,6 +51,31 @@ function request(
   });
 }
 
+export function assertApiTestDatabase(nodeEnv: string, mongoUri: string): void {
+  if (nodeEnv !== 'test') {
+    throw new Error('API integration tests require NODE_ENV=test.');
+  }
+
+  let databaseUrl: URL;
+  try {
+    databaseUrl = new URL(mongoUri);
+  } catch {
+    throw new Error('API integration tests require a valid local MongoDB URI.');
+  }
+
+  if (
+    databaseUrl.protocol !== 'mongodb:' ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname)
+  ) {
+    throw new Error('API integration tests are restricted to a local MongoDB database.');
+  }
+
+  const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\/+/, '').split('/')[0] || '');
+  if (!/(?:^|[_-])test(?:$|[_-])/i.test(databaseName)) {
+    throw new Error('API integration tests require a dedicated database name ending in test.');
+  }
+}
+
 async function runTests(): Promise<void> {
   console.log('--- STARTING INDIA LOCALIZATION API TESTS ---');
   const suffix = Date.now().toString();
@@ -73,6 +100,50 @@ async function runTests(): Promise<void> {
   };
 
   try {
+    let nonTestEnvironmentBlocked = false;
+    try {
+      assertApiTestDatabase('development', 'mongodb://127.0.0.1:27018/retail_cash_supplies_test');
+    } catch {
+      nonTestEnvironmentBlocked = true;
+    }
+    assert(nonTestEnvironmentBlocked, 'API tests refuse to run outside NODE_ENV=test');
+
+    let nonTestDatabaseBlocked = false;
+    try {
+      assertApiTestDatabase('test', 'mongodb://127.0.0.1:27018/retail_cash_supplies');
+    } catch {
+      nonTestDatabaseBlocked = true;
+    }
+    assert(nonTestDatabaseBlocked, 'API tests require a dedicated test database name');
+
+    let remoteApiDatabaseBlocked = false;
+    try {
+      assertApiTestDatabase('test', 'mongodb+srv://example.invalid/retail_cash_supplies_test');
+    } catch {
+      remoteApiDatabaseBlocked = true;
+    }
+    assert(remoteApiDatabaseBlocked, 'API tests refuse remote MongoDB databases');
+
+    assertApiTestDatabase(ENV.NODE_ENV, ENV.MONGODB_URI);
+
+    let productionSeedBlocked = false;
+    try {
+      assertDemoSeedEnvironment('production', 'mongodb://127.0.0.1:27017/retail_cash_supplies');
+    } catch {
+      productionSeedBlocked = true;
+    }
+    assert(productionSeedBlocked, 'Demo seed refuses production mode before connecting');
+
+    assertDemoSeedEnvironment('test', 'mongodb://127.0.0.1:27017/retail_cash_supplies_test');
+
+    let remoteDatabaseBlocked = false;
+    try {
+      assertDemoSeedEnvironment('development', 'mongodb+srv://example.invalid/retail_cash_supplies');
+    } catch {
+      remoteDatabaseBlocked = true;
+    }
+    assert(remoteDatabaseBlocked, 'Demo seed refuses remote MongoDB databases');
+
     await connectDB();
     const category = await Category.create({
       name: `Test Cash Supplies ${suffix}`,
@@ -321,14 +392,17 @@ async function runTests(): Promise<void> {
       price: 99.95,
       currency: 'INR',
       packQuantity: 'Test pack',
-      stockStatus: 'out_of_stock',
+      stockStatus: 'unverified',
+      dataOrigin: 'demo',
       specifications: { 'Supplier data status': 'Not verified' },
     });
     assert(
       createProduct.status === 201 &&
         createProduct.data.product.price === 99.95 &&
-        createProduct.data.product.pricePaise === 9995,
-      'Product creation stores INR in integer paise',
+        createProduct.data.product.pricePaise === 9995 &&
+        createProduct.data.product.dataOrigin === 'vendor' &&
+        createProduct.data.product.stockStatus === 'unverified',
+      'Admin product creation stores INR accurately and assigns a server-controlled vendor source',
       createProduct.data
     );
     const createdProductId = createProduct.data.product._id;
@@ -336,12 +410,14 @@ async function runTests(): Promise<void> {
     const updateProduct = await request(server, 'PUT', `/api/products/${createdProductId}`, adminHeaders, {
       price: 11.5,
       stockStatus: 'low_stock',
+      dataOrigin: 'demo',
     });
     assert(
       updateProduct.status === 200 &&
         updateProduct.data.product.price === 11.5 &&
-        updateProduct.data.product.pricePaise === 1150,
-      'Product update preserves paise accuracy',
+        updateProduct.data.product.pricePaise === 1150 &&
+        updateProduct.data.product.dataOrigin === 'vendor',
+      'Product update preserves paise accuracy and ignores client source changes',
       updateProduct.data
     );
 

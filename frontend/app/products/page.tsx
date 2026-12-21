@@ -305,6 +305,7 @@ function ProductsContent() {
                 <option value="in_stock">In Stock Only</option>
                 <option value="low_stock">Low Stock</option>
                 <option value="made_to_order">Made to Order</option>
+                <option value="unverified">Availability Unverified</option>
               </select>
             </div>
 

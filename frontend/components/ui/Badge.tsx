@@ -70,6 +70,13 @@ export const StockBadge: React.FC<{ status: StockStatus; className?: string }> =
           Out of Stock
         </Badge>
       );
+    case 'unverified':
+      return (
+        <Badge variant="neutral" className={className}>
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-500 mr-1.5" />
+          Availability Unverified
+        </Badge>
+      );
     default:
       return <Badge variant="neutral">{status}</Badge>;
   }

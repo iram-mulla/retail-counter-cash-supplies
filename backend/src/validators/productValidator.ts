@@ -12,7 +12,9 @@ export const createProductSchema = z.object({
   currency: z.literal('INR').default('INR'),
   packQuantity: z.string().min(1, 'Pack quantity is required'),
   minOrderQuantity: z.number().int().positive().default(1),
-  stockStatus: z.enum(['in_stock', 'low_stock', 'made_to_order', 'out_of_stock']).default('in_stock'),
+  stockStatus: z
+    .enum(['in_stock', 'low_stock', 'made_to_order', 'out_of_stock', 'unverified'])
+    .default('unverified'),
   specifications: z.record(z.string()).default({}),
   isFeatured: z.boolean().default(false),
   status: z.enum(['active', 'draft', 'archived']).default('active'),

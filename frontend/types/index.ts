@@ -1,5 +1,6 @@
-export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
+export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified';
 export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductDataOrigin = 'demo' | 'vendor' | 'unverified';
 export type EnquiryStatus = 'pending' | 'reviewed' | 'quoted' | 'resolved' | 'cancelled';
 export type UserRole = 'customer' | 'admin';
 
@@ -37,6 +38,7 @@ export interface Product {
   category: Category | string;
   brand: string;
   sku: string;
+  dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;
   images: string[];

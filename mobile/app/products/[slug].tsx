@@ -20,6 +20,7 @@ import { formatINR } from '../../utils/formatters';
 import { ErrorStateView, LoadingView } from '../../components/common/StateViews';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
 import { StockBadge } from '../../components/products/StockBadge';
+import { ProductArtwork } from '../../components/products/ProductArtwork';
 
 export default function ProductDetailScreen() {
   const router = useRouter();
@@ -124,10 +125,7 @@ export default function ProductDetailScreen() {
             ) : null}
           </View>
         ) : (
-          <View style={styles.imagePlaceholder}>
-            <Ionicons name="cube-outline" size={56} color={colors.textSubtle} />
-            <Text style={styles.placeholderCaption}>Product image pending supplier upload</Text>
-          </View>
+          <ProductArtwork category={product.category} dataOrigin={product.dataOrigin} />
         )}
 
         {/* Badges & Header */}
@@ -136,6 +134,11 @@ export default function ProductDetailScreen() {
             <View style={styles.brandChip}>
               <Text style={styles.brandChipText}>{product.brand}</Text>
             </View>
+            {product.dataOrigin === 'demo' ? (
+              <View style={styles.demoChip}>
+                <Text style={styles.demoChipText}>MOCK DATA</Text>
+              </View>
+            ) : null}
             <StockBadge status={product.stockStatus} />
           </View>
 
@@ -318,6 +321,19 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.infoText,
     textTransform: 'uppercase',
+  },
+  demoChip: {
+    backgroundColor: colors.warningBg,
+    borderWidth: 1,
+    borderColor: colors.warningBorder,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  demoChipText: {
+    ...typography.label,
+    color: colors.warningText,
+    fontSize: 10,
   },
   categoryLabel: {
     ...typography.caption,

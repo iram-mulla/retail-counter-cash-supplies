@@ -9,6 +9,7 @@ const STATUS_STYLE_MAP: Record<StockStatus, { bg: string; text: string }> = {
   low_stock: { bg: colors.warningBg, text: colors.warningText },
   made_to_order: { bg: colors.infoBg, text: colors.infoText },
   out_of_stock: { bg: colors.dangerBg, text: colors.dangerText },
+  unverified: { bg: colors.surfaceMuted, text: colors.textMuted },
 };
 
 export function StockBadge({ status }: { status: StockStatus }) {

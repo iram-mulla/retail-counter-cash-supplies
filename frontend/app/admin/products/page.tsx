@@ -41,7 +41,7 @@ export default function AdminProductsPage() {
   const [categoryId, setCategoryId] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [description, setDescription] = useState('');
-  const [price, setPrice] = useState(10);
+  const [price, setPrice] = useState<number | ''>('');
   const [packQuantity, setPackQuantity] = useState('Box of 10');
   const [minOrderQuantity, setMinOrderQuantity] = useState(1);
   const [stockStatus, setStockStatus] = useState<StockStatus>('in_stock');
@@ -85,20 +85,17 @@ export default function AdminProductsPage() {
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setName('');
-    setBrand('ApexSupply');
+    setBrand('');
     setSku(`CS-${Date.now().toString().slice(-6)}`);
     setCategoryId(categories[0]?._id || '');
     setShortDescription('');
     setDescription('');
-    setPrice(15);
-    setPackQuantity('Box of 100');
+    setPrice('');
+    setPackQuantity('');
     setMinOrderQuantity(1);
-    setStockStatus('in_stock');
-    setImageUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80');
-    setSpecifications([
-      { key: 'Material', value: 'High-Density Polymer' },
-      { key: 'Standard Dimensions', value: 'Standard Retail' },
-    ]);
+    setStockStatus('unverified');
+    setImageUrl('');
+    setSpecifications([]);
     setFormError('');
     setIsModalOpen(true);
   };
@@ -111,7 +108,7 @@ export default function AdminProductsPage() {
     setCategoryId(typeof p.category === 'object' ? p.category._id : p.category);
     setShortDescription(p.shortDescription);
     setDescription(p.description);
-    setPrice(p.price ?? 0);
+    setPrice(p.price ?? '');
     setPackQuantity(p.packQuantity);
     setMinOrderQuantity(p.minOrderQuantity);
     setStockStatus(p.stockStatus);
@@ -284,16 +281,29 @@ export default function AdminProductsPage() {
                   <tr key={product._id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="py-3 px-4 max-w-xs">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={product.images?.[0] || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=100&q=80'}
-                          alt={product.name}
-                          className="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0"
-                        />
+                        {product.images?.[0] ? (
+                          <img
+                            src={product.images[0]}
+                            alt={product.name}
+                            className="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center flex-shrink-0">
+                            <Package className="w-5 h-5 text-slate-400" aria-label="Product image pending" />
+                          </div>
+                        )}
                         <div>
                           <div className="font-bold text-slate-900 truncate max-w-[200px]">
                             {product.name}
                           </div>
                           <div className="text-[11px] text-slate-500">{product.brand}</div>
+                          <div className={`text-[10px] font-semibold ${product.dataOrigin === 'demo' ? 'text-amber-700' : 'text-slate-500'}`}>
+                            {product.dataOrigin === 'demo'
+                              ? 'MOCK DATA'
+                              : product.dataOrigin === 'vendor'
+                                ? 'Vendor record'
+                                : 'Source unverified'}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -463,12 +473,13 @@ export default function AdminProductsPage() {
                     <option value="low_stock">Low Stock</option>
                     <option value="made_to_order">Made to Order</option>
                     <option value="out_of_stock">Out of Stock</option>
+                    <option value="unverified">Availability Unverified</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Illustrative price (INR) *
+                    Indicative price (INR) *
                   </label>
                   <input
                     type="number"
@@ -476,7 +487,7 @@ export default function AdminProductsPage() {
                     min="0"
                     required
                     value={price}
-                    onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none"
                   />
                 </div>

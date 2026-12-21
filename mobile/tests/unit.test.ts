@@ -112,6 +112,7 @@ async function run() {
       category: 'cat1',
       brand: 'BrandA',
       sku: 'SKU-1',
+      dataOrigin: 'vendor',
       description: 'desc',
       shortDescription: 'short',
       images: [],

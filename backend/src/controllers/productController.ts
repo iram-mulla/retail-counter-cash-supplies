@@ -199,6 +199,7 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
     productData.pricePaise = Math.round(Number(productData.price) * 100);
     delete productData.price;
     productData.currency = 'INR';
+    productData.dataOrigin = 'vendor';
 
     // Auto-generate slug if not provided
     if (!productData.slug) {

@@ -20,9 +20,10 @@ No production deployment, database write, push or store submission was performed
 
 | Phase | Status | Evidence |
 |---|---|---|
+| 1 — Catalogue provenance and demo-data safety | Implemented locally | Demo source/availability UI, safe local-only seed and API-test database guards; 50/50 API tests pass |
 | 2 — Mobile setup | Complete | Expo SDK 58 + Expo Router + TypeScript; config valid; Expo Doctor 20/20 |
 | 3 — Native UI | Complete | All screens implemented; Android production export succeeds |
-| 4 — Backend integration | Complete in code, **not deployed** | Three endpoints implemented; 44/44 API tests pass locally |
+| 4 — Backend integration | Complete in code, **not deployed** | Three endpoints implemented; 50/50 API tests pass locally |
 | 5 — Testing | Automated complete | Typecheck, lint, unit, API, builds and export pass; physical-device matrix pending |
 | 6 — Android delivery | Local signed build configured | External keystore, production URL, standalone APK/AAB build |
 | 7 — Documentation | Complete | `documentation/` guides and this report |
@@ -39,7 +40,9 @@ No production deployment, database write, push or store submission was performed
   and legacy external-storage permissions are explicitly blocked.
 - No cart, checkout, payment or order-tracking features were added.
 - Existing Next.js frontend builds; existing Express backend builds and passes its suite.
-- Existing MongoDB data untouched; integration tests use isolated temporary records.
+- Production MongoDB data untouched; integration tests use an isolated temporary database.
+- Demo records are clearly identified, availability is unverified, and seeding cannot target a
+  remote MongoDB URI. Non-demo SKU conflicts are preserved and stop the seed.
 - Legacy mobile prototype (`mobile/App.tsx`, `mobile/index.ts`, `mobile/src/`) preserved unused.
 - Identifiers set to `com.retailcashsupplies.mobile` for Android and iOS.
 

@@ -39,7 +39,10 @@ Prerequisites: Node.js 18+, npm 9+, and MongoDB.
    ```powershell
    npm run seed:backend
    ```
-   The seed updates demonstration categories and products only; it does not delete or create customer accounts or enquiries.
+   The seed is restricted to local MongoDB and refuses production mode or remote database hosts.
+   It updates demo records only, refuses SKU conflicts with non-demo products, and does not create
+   or delete customer accounts or enquiries. Demo product prices, specifications and availability
+   are illustrative and must be verified with a supplier before being presented as real offers.
 6. Start the API and frontend in separate terminals:
    ```powershell
    npm run dev:backend

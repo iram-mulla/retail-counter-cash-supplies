@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
           Catalogue Inventory Availability
         </h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-center">
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
             <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
               In Stock
@@ -161,6 +161,16 @@ export default function AdminDashboardPage() {
               {stats?.stockStatus?.out_of_stock || 0}
             </div>
             <div className="text-[11px] text-rose-700 mt-0.5">Back-ordered</div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Unverified
+            </div>
+            <div className="text-2xl font-extrabold text-slate-900 mt-1">
+              {stats?.stockStatus?.unverified || 0}
+            </div>
+            <div className="text-[11px] text-slate-600 mt-0.5">Availability not confirmed</div>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { colors, radius, shadows, spacing, typography } from '../../theme/tokens
 import { Product } from '../../types';
 import { formatINR } from '../../utils/formatters';
 import { StockBadge } from './StockBadge';
+import { ProductArtwork } from './ProductArtwork';
 
 export function ProductCard({
   product,
@@ -47,7 +48,7 @@ export function ProductCard({
               transition={200}
             />
           ) : (
-            <Ionicons name="cube-outline" size={30} color={colors.textSubtle} />
+            <ProductArtwork category={product.category} dataOrigin={product.dataOrigin} compact />
           )}
         </View>
 
@@ -57,6 +58,9 @@ export function ProductCard({
               {product.brand} · {product.sku}
             </Text>
           </View>
+          {product.dataOrigin === 'demo' ? (
+            <Text style={styles.demoLabel}>MOCK DATA — illustrative only</Text>
+          ) : null}
           <Text style={styles.name} numberOfLines={2}>
             {product.name}
           </Text>
@@ -158,6 +162,11 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  demoLabel: {
+    ...typography.label,
+    color: colors.warningText,
+    fontSize: 10,
   },
   categoryText: {
     ...typography.caption,

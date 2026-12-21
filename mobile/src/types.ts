@@ -36,7 +36,7 @@ export interface Product {
   currency: string;
   packQuantity: string;
   minOrderQuantity: number;
-  stockStatus: 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
+  stockStatus: 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified';
   specifications: Record<string, string>;
   isFeatured: boolean;
   disclaimer?: string;

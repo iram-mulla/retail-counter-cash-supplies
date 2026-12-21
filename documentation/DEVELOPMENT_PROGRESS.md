@@ -1,8 +1,24 @@
-# Development Progress — Mobile Completion (Phases 2–7)
+# Development Progress — Application Completion
 
 Last updated: 2026-12-01
 Working branch: `continue/mobile-phases-2-7`
 Backup branch created at the start of this work: `backup/pre-phase-completion`
+
+## Phase 1 — Catalogue provenance and safe demo data
+
+Implemented locally: demo/vendor/unverified record origins, an explicit unverified-availability
+state, source labels and non-photographic category artwork in web/mobile catalogue views. New
+admin products require an intentional price entry and are marked vendor-origin by the backend.
+Demo seeding is local-only, idempotent and refuses conflicts with non-demo SKUs. API tests now
+require `NODE_ENV=test`, a local MongoDB host and a dedicated database name ending in `test`.
+
+Verification in this pass: backend build and frontend production build passed; backend API suite
+passed **50/50** against an isolated temporary database; the seed ran twice and produced exactly
+4 categories/12 demo products; conflicting vendor SKU preservation passed; mobile typecheck and
+unit tests passed (5/5); mobile lint had 0 errors and 14 advisory hook warnings; Android
+production export passed. No production database, deployment, Git push, or paid provider was
+used. Real supplier catalogue details and product photography still require verified vendor data
+and an approved image-hosting decision.
 
 ## Objective
 
@@ -14,6 +30,7 @@ Out of scope (unchanged): shopping cart, checkout, payments and order tracking. 
 
 | Phase | Scope | Status |
 |---|---|---|
+| 1 | Catalogue provenance, availability uncertainty, safe local demo data | Implemented and locally verified; no production seed/deploy |
 | 2 | Mobile project setup (Expo SDK 58, React Native, TypeScript, Expo Router) | Complete |
 | 3 | Native mobile UI (onboarding, auth, catalogue, categories, search, product detail, comparison, enquiry, account, settings) | Complete |
 | 4 | Backend integration (`GET /api/enquiries/my`, `GET /api/enquiries/my/:id`, `PATCH /api/auth/me`) | Complete |

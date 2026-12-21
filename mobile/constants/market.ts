@@ -57,13 +57,14 @@ export const INDIAN_STATES_AND_UTS = [
 ] as const;
 
 export const STOCK_STATUS_LABELS: Record<
-  'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock',
+  'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified',
   string
 > = {
   in_stock: 'In Stock',
   low_stock: 'Low Stock',
   made_to_order: 'Made to Order',
   out_of_stock: 'Out of Stock',
+  unverified: 'Availability Unverified',
 };
 
 export const ENQUIRY_STATUS_LABELS: Record<

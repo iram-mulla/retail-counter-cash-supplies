@@ -1,7 +1,8 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 
-export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
+export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified';
 export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductDataOrigin = 'demo' | 'vendor' | 'unverified';
 
 export interface IProduct extends Document {
   name: string;
@@ -9,6 +10,7 @@ export interface IProduct extends Document {
   category: mongoose.Types.ObjectId;
   brand: string;
   sku: string;
+  dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;
   images: string[];
@@ -66,6 +68,12 @@ const ProductSchema: Schema<IProduct> = new Schema(
       trim: true,
       index: true,
     },
+    dataOrigin: {
+      type: String,
+      enum: ['demo', 'vendor', 'unverified'],
+      default: 'unverified',
+      index: true,
+    },
     description: {
       type: String,
       required: [true, 'Description is required'],
@@ -109,8 +117,8 @@ const ProductSchema: Schema<IProduct> = new Schema(
     },
     stockStatus: {
       type: String,
-      enum: ['in_stock', 'low_stock', 'made_to_order', 'out_of_stock'],
-      default: 'in_stock',
+      enum: ['in_stock', 'low_stock', 'made_to_order', 'out_of_stock', 'unverified'],
+      default: 'unverified',
       index: true,
     },
     specifications: {

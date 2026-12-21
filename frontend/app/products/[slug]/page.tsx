@@ -23,6 +23,7 @@ import { StockBadge } from '../../../components/ui/Badge';
 import { useCompare } from '../../../context/CompareContext';
 import { EnquiryForm } from '../../../components/enquiry/EnquiryForm';
 import { formatINR } from '../../../lib/market';
+import { ProductArtwork } from '../../../components/products/ProductArtwork';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -121,15 +122,15 @@ export default function ProductDetailPage() {
         {/* Left: Product Images (5 Cols) */}
         <div className="lg:col-span-5 space-y-4">
           <div className="aspect-square bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative shadow-sm">
-            <img
-              src={
-                selectedImage ||
-                product.images?.[0] ||
-                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'
-              }
-              alt={product.name}
-              className="w-full h-full object-cover object-center"
-            />
+            {selectedImage || product.images?.[0] ? (
+              <img
+                src={selectedImage || product.images[0]}
+                alt={product.name}
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <ProductArtwork category={product.category} dataOrigin={product.dataOrigin} />
+            )}
             <div className="absolute top-4 left-4">
               <StockBadge status={product.stockStatus} />
             </div>
@@ -173,6 +174,11 @@ export default function ProductDetailPage() {
               <span className="font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded border border-sky-100">
                 {product.brand}
               </span>
+              {product.dataOrigin === 'demo' && (
+                <span className="font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded border border-amber-200">
+                  MOCK DATA
+                </span>
+              )}
               {categoryName && (
                 <span className="text-slate-500">Division: {categoryName}</span>
               )}

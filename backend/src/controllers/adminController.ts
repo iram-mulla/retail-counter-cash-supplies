@@ -20,6 +20,7 @@ export const getDashboardStats = async (req: Request, res: Response, next: NextF
       low_stock: 0,
       made_to_order: 0,
       out_of_stock: 0,
+      unverified: 0,
     };
     stockBreakdown.forEach((item) => {
       stockMap[item._id] = item.count;

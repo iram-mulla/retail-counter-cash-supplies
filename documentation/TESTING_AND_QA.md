@@ -13,7 +13,10 @@ which breaks `npx`/shell wrappers.
 |---|---|---|
 | Backend TypeScript | `node "backend\node_modules\typescript\bin\tsc" --noEmit -p "backend\tsconfig.json"` | PASS |
 | Backend build | `npm --prefix backend run build` | PASS (`backend/dist/server.js` emitted) |
-| Backend API suite | `cd backend` then `node "node_modules\ts-node\dist\bin.js" "src\scripts\testApi.ts"` | **44 passed, 0 failed** (exit 0) |
+| Backend API suite | Set `NODE_ENV=test` and a local `MONGODB_URI` ending in a dedicated `test` database; then `cd backend; npm run test:api` | **50 passed, 0 failed** (exit 0) |
+| Demo seed idempotency | Run `npm run seed` twice against a fresh local test database | PASS (4 categories, 12 demo products) |
+| Demo seed conflict protection | Seed a non-demo record with a conflicting `MOCK-*` SKU, then run the seed | PASS (seed refused; vendor record unchanged) |
+| Demo seed production guard | API test invokes seed guard with production mode and a remote MongoDB URI | PASS (both rejected before connection) |
 | Frontend production build | `npm --prefix frontend run build` | PASS (all routes compiled) |
 | Mobile app TypeScript | `node "mobile\node_modules\typescript\bin\tsc" --noEmit -p "mobile\tsconfig.json"` | PASS |
 | Mobile test TypeScript | `node "mobile\node_modules\typescript\bin\tsc" --noEmit -p "mobile\tsconfig.test.json"` | PASS |
@@ -21,19 +24,31 @@ which breaks `npx`/shell wrappers.
 | Mobile lint | `npm --prefix mobile run lint` | 0 errors, 14 warnings (`react-hooks/set-state-in-effect`) |
 | Expo config | `cd mobile` then `node ".\node_modules\expo\bin\cli" config --type public` | PASS |
 | Expo Doctor | `cd mobile` then `npm exec --yes --package expo-doctor -- expo-doctor` | **20/20 checks passed** |
-| Android production export | `cd mobile` then `node ".\node_modules\expo\bin\cli" export --platform android --output-dir ...` | PASS (1266 modules, Hermes bundle ~3.1 MB) |
+| Android production export | `cd mobile` then `node ".\node_modules\expo\bin\cli" export --platform android --output-dir ...` | PASS (1274 modules, Hermes bundle ~3.1 MB) |
 | Secrets scan | grep mobile sources for `MONGODB_URI`, `JWT_SECRET`, admin credentials | No matches |
 
-The backend suite requires a running MongoDB. The Windows MongoDB service needs elevation, so a
-local `mongod` instance was used:
+The backend suite requires a running local MongoDB. It now refuses to run unless
+`NODE_ENV=test`, the host is loopback, and the database name ends in `test`. The Windows MongoDB
+service needs elevation, so an isolated local `mongod` instance was used:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\Temp\mongodb-test" | Out-Null
-& "C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe" --dbpath "$env:LOCALAPPDATA\Temp\mongodb-test" --port 27017 --bind_ip 127.0.0.1 --quiet
+& "C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe" --dbpath "$env:LOCALAPPDATA\Temp\mongodb-test" --port 27018 --bind_ip 127.0.0.1 --quiet
 ```
 
-The suite creates isolated test users/enquiries/categories and deletes them afterwards; it does
-not touch production data.
+In a second terminal, set a loopback URI with a dedicated test database name before running the
+suite (never copy a production URI into this command):
+
+```powershell
+$env:NODE_ENV = 'test'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27018/retail_cash_supplies_test'
+cd backend
+npm run test:api
+```
+
+The suite creates temporary users, enquiries and categories and removes them afterwards. Its
+connection safety guard blocks production mode, remote hosts and non-test database names.
+The demo seed has a separate local-only guard and never deletes users or enquiries.
 
 > Dependency installs must be run **inside** each workspace (`cd mobile; npm install`), not with
 > `npm --prefix mobile install` from the repository root. In this path, npm 10 can rewrite the
@@ -61,7 +76,7 @@ The release build therefore runs from a real path without `&`/spaces (for exampl
 The build environment sets the production URL; Expo's `.env` loader does not overwrite an
 already-defined process variable, so the dev-only `mobile/.env` cannot leak into the release.
 
-## Backend API coverage (44 tests)
+## Backend API coverage (50 tests)
 
 Includes:
 
@@ -74,6 +89,8 @@ Includes:
 - `PATCH /api/auth/me` success, strict field allow-list, role/email escalation rejection and
   invalid Indian phone/PIN/GSTIN rejection.
 - Redaction of internal `adminNotes` and restricted history entries from customer responses.
+- API test runner refuses non-test environments and non-test database names; demo seeding refuses
+  production mode, remote hosts and conflicting non-demo SKU records.
 
 ## Mobile unit tests (5 tests)
 

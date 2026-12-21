@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Scale, X, ArrowRight } from 'lucide-react';
+import { Scale, X, ArrowRight, Package } from 'lucide-react';
 import { useCompare } from '../../context/CompareContext';
 
 export const CompareFloatingBar: React.FC = () => {
@@ -38,11 +38,17 @@ export const CompareFloatingBar: React.FC = () => {
             key={product._id}
             className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5 pr-2 flex-shrink-0 max-w-[150px]"
           >
-            <img
-              src={product.images?.[0] || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=100&q=80'}
-              alt={product.name}
-              className="w-7 h-7 rounded object-cover flex-shrink-0"
-            />
+            {product.images?.[0] ? (
+              <img
+                src={product.images[0]}
+                alt={product.name}
+                className="w-7 h-7 rounded object-cover flex-shrink-0"
+              />
+            ) : (
+              <span className="w-7 h-7 rounded bg-slate-100 flex items-center justify-center flex-shrink-0">
+                <Package className="w-4 h-4 text-slate-500" aria-hidden="true" />
+              </span>
+            )}
             <span className="text-xs font-medium text-slate-800 truncate">
               {product.name}
             </span>
