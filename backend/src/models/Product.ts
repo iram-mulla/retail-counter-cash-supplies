@@ -10,6 +10,7 @@ export interface IProduct extends Document {
   category: mongoose.Types.ObjectId;
   brand: string;
   sku: string;
+  vendorReference?: string;
   dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;
@@ -67,6 +68,12 @@ const ProductSchema: Schema<IProduct> = new Schema(
       uppercase: true,
       trim: true,
       index: true,
+    },
+    vendorReference: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Vendor reference cannot exceed 120 characters'],
+      select: false,
     },
     dataOrigin: {
       type: String,
@@ -139,7 +146,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
     },
     disclaimer: {
       type: String,
-      default: 'Demonstration Data: Illustrative B2B wholesale pricing. Currency compatibility and features subject to verification.',
+      default: '',
     },
   },
   {
@@ -157,5 +164,10 @@ ProductSchema.virtual('price').get(function (this: IProduct) {
 
 // Compound text index for powerful multi-field search
 ProductSchema.index({ name: 'text', description: 'text', brand: 'text', sku: 'text' });
+
+// Query-supporting compound indexes for catalogue filters and admin dashboard.
+ProductSchema.index({ status: 1, createdAt: -1 });
+ProductSchema.index({ category: 1, status: 1 });
+ProductSchema.index({ status: 1, priceAvailable: 1, pricePaise: 1 });
 
 export const Product: Model<IProduct> = mongoose.model<IProduct>('Product', ProductSchema);

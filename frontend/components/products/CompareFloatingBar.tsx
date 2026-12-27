@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Scale, X, ArrowRight, Package } from 'lucide-react';
 import { useCompare } from '../../context/CompareContext';
+import { resolveApiAssetUrl } from '../../lib/api';
 
 export const CompareFloatingBar: React.FC = () => {
   const { compareList, removeFromCompare, clearCompare } = useCompare();
@@ -40,7 +41,7 @@ export const CompareFloatingBar: React.FC = () => {
           >
             {product.images?.[0] ? (
               <img
-                src={product.images[0]}
+                src={resolveApiAssetUrl(product.images[0])}
                 alt={product.name}
                 className="w-7 h-7 rounded object-cover flex-shrink-0"
               />
@@ -53,7 +54,9 @@ export const CompareFloatingBar: React.FC = () => {
               {product.name}
             </span>
             <button
+              type="button"
               onClick={() => removeFromCompare(product._id)}
+              aria-label={`Remove ${product.name} from comparison`}
               className="text-slate-400 hover:text-rose-500 flex-shrink-0"
               title="Remove"
             >

@@ -17,7 +17,18 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://retail-cash-backend.onrender.com/api"
+        "APP_ENVIRONMENT": "staging",
+        "EXPO_PUBLIC_API_URL": "https://<SET_STAGING_API_HOST>/api"
+      }
+    },
+    "staging": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENVIRONMENT": "staging",
+        "EXPO_PUBLIC_API_URL": "https://<SET_STAGING_API_HOST>/api"
       }
     },
     "production": {

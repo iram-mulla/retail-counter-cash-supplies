@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { ENV } from '../config/env';
-import { connectDB } from '../config/db';
+import { connectDB, redactConnectionError } from '../config/db';
 import { Category } from '../models/Category';
 import { Product } from '../models/Product';
 
@@ -46,6 +46,9 @@ export const categoryDefinitions = [
   },
 ] as const;
 
+// Demo-only stock statuses are intentionally varied so every Stock Availability
+// filter option can be demonstrated with clearly labelled MOCK data. They are NOT
+// supplier confirmations. Real vendor records must remain dataOrigin != 'demo'.
 const products = [
   {
     sku: 'MOCK-PEN-001',
@@ -54,6 +57,7 @@ const products = [
     name: 'Demo Note-Screening Pen — Standard',
     priceRupees: 149,
     packQuantity: '1 illustrative pen',
+    stockStatus: 'in_stock' as const,
     specifications: {
       'Detection technology': 'Illustrative chemical indicator; not validated',
       'Supported currency': 'Not verified — demo only',
@@ -69,6 +73,7 @@ const products = [
     name: 'Demo Note-Screening Pen — Counter Pack',
     priceRupees: 599,
     packQuantity: '5 illustrative pens',
+    stockStatus: 'low_stock' as const,
     specifications: {
       'Detection technology': 'Illustrative chemical indicator; not validated',
       'Supported currency': 'Not verified — demo only',
@@ -84,10 +89,27 @@ const products = [
     name: 'Demo Note-Screening Pen — Office Pack',
     priceRupees: 999,
     packQuantity: '10 illustrative pens',
+    stockStatus: 'made_to_order' as const,
     specifications: {
       'Detection technology': 'Illustrative chemical indicator; not validated',
       'Supported currency': 'Not verified — demo only',
       'Pack quantity': 'Illustrative: 10 pens',
+      'Usage instructions': 'Follow actual supplier instructions; sample text only',
+    },
+    featured: false,
+  },
+  {
+    sku: 'MOCK-PEN-004',
+    slug: 'demo-note-screening-pen-verification-sample',
+    category: 'counterfeit-detector-pens',
+    name: 'Demo Note-Screening Pen — Verification Sample',
+    priceRupees: 249,
+    packQuantity: '2 illustrative pens',
+    stockStatus: 'unverified' as const,
+    specifications: {
+      'Detection technology': 'Illustrative chemical indicator; not validated',
+      'Supported currency': 'Not verified — demo only',
+      'Pack quantity': 'Illustrative: 2 pens',
       'Usage instructions': 'Follow actual supplier instructions; sample text only',
     },
     featured: false,
@@ -99,6 +121,7 @@ const products = [
     name: 'Demo Currency Bands — Assorted',
     priceRupees: 199,
     packQuantity: '100 illustrative bands',
+    stockStatus: 'in_stock' as const,
     specifications: {
       Material: 'Illustrative elastomer; composition not verified',
       'Length and width': 'Illustrative: 90 x 3 mm',
@@ -115,6 +138,7 @@ const products = [
     name: 'Demo Currency Bands — Wide',
     priceRupees: 299,
     packQuantity: '100 illustrative bands',
+    stockStatus: 'low_stock' as const,
     specifications: {
       Material: 'Illustrative elastomer; composition not verified',
       'Length and width': 'Illustrative: 100 x 5 mm',
@@ -131,9 +155,27 @@ const products = [
     name: 'Demo Currency Bands — Bulk Pack',
     priceRupees: 799,
     packQuantity: '500 illustrative bands',
+    stockStatus: 'made_to_order' as const,
     specifications: {
       Material: 'Illustrative elastomer; composition not verified',
       'Length and width': 'Illustrative: 90 x 3 mm',
+      Elasticity: 'Not tested — demo only',
+      Colour: 'Assorted illustrative colours',
+      'Currency compatibility': 'Not verified',
+    },
+    featured: false,
+  },
+  {
+    sku: 'MOCK-BAND-004',
+    slug: 'demo-currency-bands-verification-sample',
+    category: 'money-counting-bands',
+    name: 'Demo Currency Bands — Verification Sample',
+    priceRupees: 349,
+    packQuantity: '100 illustrative bands',
+    stockStatus: 'unverified' as const,
+    specifications: {
+      Material: 'Illustrative elastomer; composition not verified',
+      'Length and width': 'Illustrative: 90 x 4 mm',
       Elasticity: 'Not tested — demo only',
       Colour: 'Assorted illustrative colours',
       'Currency compatibility': 'Not verified',
@@ -147,6 +189,7 @@ const products = [
     name: 'Demo Transaction Slip Book — Duplicate',
     priceRupees: 249,
     packQuantity: '1 illustrative book',
+    stockStatus: 'in_stock' as const,
     specifications: {
       'Book dimensions': 'Illustrative: 100 x 200 mm',
       'Number of sheets': 'Illustrative: 50 sets',
@@ -163,6 +206,7 @@ const products = [
     name: 'Demo Transaction Slip Book — Triplicate',
     priceRupees: 349,
     packQuantity: '1 illustrative book',
+    stockStatus: 'low_stock' as const,
     specifications: {
       'Book dimensions': 'Illustrative: 100 x 200 mm',
       'Number of sheets': 'Illustrative: 50 sets',
@@ -179,6 +223,7 @@ const products = [
     name: 'Demo Transaction Slip Book — Numbered',
     priceRupees: 449,
     packQuantity: '2 illustrative books',
+    stockStatus: 'made_to_order' as const,
     specifications: {
       'Book dimensions': 'Illustrative: 100 x 200 mm',
       'Number of sheets': 'Illustrative: 50 sets per book',
@@ -189,12 +234,30 @@ const products = [
     featured: false,
   },
   {
+    sku: 'MOCK-SLIP-004',
+    slug: 'demo-transaction-slip-book-verification-sample',
+    category: 'duplicate-slip-books',
+    name: 'Demo Transaction Slip Book — Verification Sample',
+    priceRupees: 299,
+    packQuantity: '1 illustrative book',
+    stockStatus: 'unverified' as const,
+    specifications: {
+      'Book dimensions': 'Illustrative: 100 x 200 mm',
+      'Number of sheets': 'Illustrative: 50 sets',
+      Format: 'Duplicate; not verified',
+      Paper: 'Illustrative carbonless stock; not verified',
+      Numbering: 'Illustrative sequence; not verified',
+    },
+    featured: false,
+  },
+  {
     sku: 'MOCK-BAG-001',
     slug: 'demo-cash-deposit-bag-standard',
     category: 'tamper-evident-deposit-bags',
     name: 'Demo Cash Deposit Bag — Standard',
     priceRupees: 499,
     packQuantity: '10 illustrative bags',
+    stockStatus: 'in_stock' as const,
     specifications: {
       'Bag dimensions': 'Illustrative: 230 x 300 mm',
       'Material and thickness': 'Illustrative polymer; not verified',
@@ -212,6 +275,7 @@ const products = [
     name: 'Demo Cash Deposit Bag — Large',
     priceRupees: 799,
     packQuantity: '10 illustrative bags',
+    stockStatus: 'low_stock' as const,
     specifications: {
       'Bag dimensions': 'Illustrative: 300 x 400 mm',
       'Material and thickness': 'Illustrative polymer; not verified',
@@ -229,8 +293,27 @@ const products = [
     name: 'Demo Cash Deposit Bag — Receipt Style',
     priceRupees: 999,
     packQuantity: '20 illustrative bags',
+    stockStatus: 'made_to_order' as const,
     specifications: {
       'Bag dimensions': 'Illustrative: 230 x 300 mm',
+      'Material and thickness': 'Illustrative polymer; not verified',
+      'Sealing mechanism': 'Illustrative adhesive seal; not tested',
+      'Serial number': 'Illustrative sequential print; not verified',
+      Barcode: 'Not verified — demo only',
+      'Tear-off receipt': 'Illustrative feature; not verified',
+    },
+    featured: false,
+  },
+  {
+    sku: 'MOCK-BAG-004',
+    slug: 'demo-cash-deposit-bag-verification-sample',
+    category: 'tamper-evident-deposit-bags',
+    name: 'Demo Cash Deposit Bag — Verification Sample',
+    priceRupees: 599,
+    packQuantity: '10 illustrative bags',
+    stockStatus: 'unverified' as const,
+    specifications: {
+      'Bag dimensions': 'Illustrative: 250 x 320 mm',
       'Material and thickness': 'Illustrative polymer; not verified',
       'Sealing mechanism': 'Illustrative adhesive seal; not tested',
       'Serial number': 'Illustrative sequential print; not verified',
@@ -288,7 +371,7 @@ export async function seedData(): Promise<void> {
       const category = await Category.findOneAndUpdate(
         { slug: definition.slug },
         { $setOnInsert: { ...definition, isActive: true } },
-        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+        { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
       );
       categoryIds[definition.slug] = category._id.toString();
     }
@@ -319,22 +402,23 @@ export async function seedData(): Promise<void> {
             brand: 'RCS Demo Range',
             sku: definition.sku,
             dataOrigin: 'demo',
-            shortDescription: `Illustrative ${category.name.toLowerCase()} sample for catalogue demonstrations. Not supplier-verified.`,
-            description: `${demoNotice} Use this record to demonstrate catalogue browsing, filtering, comparison and enquiries only.`,
+            shortDescription: `Illustrative ${category.name.toLowerCase()} sample for catalogue demonstrations. Demo availability status is illustrative only, not supplier-verified.`,
+            description: `${demoNotice} Demo stock statuses exist only to demonstrate the Stock Availability filters; they are not supplier confirmations. Use this record to demonstrate catalogue browsing, filtering, comparison and enquiries only.`,
             images: [],
             pricePaise: definition.priceRupees * 100,
             priceAvailable: true,
             currency: 'INR',
             packQuantity: definition.packQuantity,
             minOrderQuantity: 1,
-            stockStatus: 'unverified',
+            // Demo-only status for UI/filter demonstration. Never overwrite non-demo records.
+            stockStatus: definition.stockStatus,
             specifications: definition.specifications,
             isFeatured: definition.featured,
             status: 'active',
             disclaimer: demoNotice,
           },
         },
-        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+        { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
       );
       console.log(`[Seed] Upserted ${product.sku} as demo data.`);
     }
@@ -347,7 +431,7 @@ export async function seedData(): Promise<void> {
 
 if (require.main === module) {
   void seedData().catch((error: unknown) => {
-    console.error('[Seed] Refused or failed:', error);
+    console.error('[Seed] Refused or failed:', JSON.stringify(redactConnectionError(error)));
     process.exitCode = 1;
   });
 }

@@ -124,6 +124,7 @@ export const Navbar: React.FC = () => {
             <button
               type="submit"
               className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 bg-navy-900 text-white rounded-lg hover:bg-navy-800 flex items-center justify-center transition-colors shadow-sm"
+              aria-label="Search products"
               title="Search"
             >
               <Search className="w-4 h-4" />
@@ -168,6 +169,7 @@ export const Navbar: React.FC = () => {
               <button
                 onClick={handleLogout}
                 className="p-2.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 transition-colors"
+                aria-label="Log out"
                 title="Log out"
               >
                 <LogOut className="w-4 h-4" />
@@ -193,7 +195,11 @@ export const Navbar: React.FC = () => {
 
           {/* Mobile Menu Hamburger */}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-menu"
             className="md:hidden shrink-0 p-1.5 sm:p-2 text-slate-700 hover:bg-slate-100 rounded-lg"
           >
             {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
@@ -236,7 +242,10 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-6 space-y-4">
+        <div
+          id="mobile-navigation-menu"
+          className="md:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-6 space-y-4"
+        >
           <form onSubmit={handleSearch} className="relative">
             <input
               type="text"
@@ -247,6 +256,7 @@ export const Navbar: React.FC = () => {
             />
             <button
               type="submit"
+              aria-label="Search products"
               className="absolute right-1.5 top-1.5 bottom-1.5 px-3 bg-navy-900 text-white rounded-md"
             >
               <Search className="w-4 h-4" />

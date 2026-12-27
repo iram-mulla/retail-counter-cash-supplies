@@ -14,16 +14,26 @@ import {
   SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
+  Upload,
+  FileSpreadsheet,
+  Download,
 } from 'lucide-react';
-import { fetchApi } from '../../../lib/api';
-import { Product, Category, StockStatus } from '../../../types';
+import { fetchApi, resolveApiAssetUrl } from '../../../lib/api';
+import { Product, Category, ProductStatus, StockStatus } from '../../../types';
 import { StockBadge } from '../../../components/ui/Badge';
 import { formatINR } from '../../../lib/market';
+import { buildAdminProductPayload, PRODUCT_CSV_TEMPLATE } from '../../../lib/adminProducts';
+
+interface CsvImportPreview {
+  rowCount: number;
+  products: Array<{ row: number; name: string; sku: string; status: string }>;
+}
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState('');
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -38,6 +48,7 @@ export default function AdminProductsPage() {
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [sku, setSku] = useState('');
+  const [vendorReference, setVendorReference] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [description, setDescription] = useState('');
@@ -45,15 +56,24 @@ export default function AdminProductsPage() {
   const [packQuantity, setPackQuantity] = useState('Box of 10');
   const [minOrderQuantity, setMinOrderQuantity] = useState(1);
   const [stockStatus, setStockStatus] = useState<StockStatus>('in_stock');
-  const [imageUrl, setImageUrl] = useState('');
+  const [productStatus, setProductStatus] = useState<ProductStatus>('draft');
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
+  const [newImageUrl, setNewImageUrl] = useState('');
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [specifications, setSpecifications] = useState<Array<{ key: string; value: string }>>([]);
 
   const [formError, setFormError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvPreview, setCsvPreview] = useState<CsvImportPreview | null>(null);
+  const [csvError, setCsvError] = useState('');
+  const [csvBusy, setCsvBusy] = useState(false);
 
   // Load Categories & Products
   const loadData = async () => {
     setLoading(true);
+    setPageError('');
     try {
       const catRes = await fetchApi<{ categories: Category[] }>('/categories?includeInactive=true');
       if (catRes?.categories) setCategories(catRes.categories);
@@ -61,6 +81,7 @@ export default function AdminProductsPage() {
       const query = new URLSearchParams();
       if (search) query.set('search', search);
       if (selectedCategory) query.set('category', selectedCategory);
+      query.set('status', 'all');
       query.set('page', page.toString());
       query.set('limit', '10');
 
@@ -72,7 +93,7 @@ export default function AdminProductsPage() {
         setTotalPages(prodRes.totalPages || 1);
       }
     } catch (err) {
-      console.error('Error fetching admin products:', err);
+      setPageError(err instanceof Error ? err.message : 'Unable to load admin products.');
     } finally {
       setLoading(false);
     }
@@ -86,7 +107,8 @@ export default function AdminProductsPage() {
     setEditingProduct(null);
     setName('');
     setBrand('');
-    setSku(`CS-${Date.now().toString().slice(-6)}`);
+    setSku('');
+    setVendorReference('');
     setCategoryId(categories[0]?._id || '');
     setShortDescription('');
     setDescription('');
@@ -94,7 +116,10 @@ export default function AdminProductsPage() {
     setPackQuantity('');
     setMinOrderQuantity(1);
     setStockStatus('unverified');
-    setImageUrl('');
+    setProductStatus('draft');
+    setIsFeatured(false);
+    setImages([]);
+    setNewImageUrl('');
     setSpecifications([]);
     setFormError('');
     setIsModalOpen(true);
@@ -105,6 +130,7 @@ export default function AdminProductsPage() {
     setName(p.name);
     setBrand(p.brand);
     setSku(p.sku);
+    setVendorReference(p.vendorReference || '');
     setCategoryId(typeof p.category === 'object' ? p.category._id : p.category);
     setShortDescription(p.shortDescription);
     setDescription(p.description);
@@ -112,7 +138,10 @@ export default function AdminProductsPage() {
     setPackQuantity(p.packQuantity);
     setMinOrderQuantity(p.minOrderQuantity);
     setStockStatus(p.stockStatus);
-    setImageUrl(p.images?.[0] || '');
+    setProductStatus(p.status || 'active');
+    setIsFeatured(p.isFeatured);
+    setImages(p.images || []);
+    setNewImageUrl('');
 
     const specsArr = Object.entries(p.specifications || {}).map(([key, value]) => ({
       key,
@@ -137,35 +166,55 @@ export default function AdminProductsPage() {
     setSpecifications(updated);
   };
 
+  const handleUploadImage = async (file: File | undefined) => {
+    if (!file) return;
+    setIsUploadingImage(true);
+    setFormError('');
+    try {
+      const body = new FormData();
+      body.append('image', file);
+      const response = await fetchApi<{ imageUrl: string }>('/admin/product-images', {
+        method: 'POST',
+        body,
+      });
+      setImages((current) => [...current, response.imageUrl]);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleAddImageUrl = () => {
+    const url = newImageUrl.trim();
+    if (!url) return;
+    setImages((current) => current.includes(url) ? current : [...current, url]);
+    setNewImageUrl('');
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     setFormError('');
 
     try {
-      const specsObj: Record<string, string> = {};
-      specifications.forEach((s) => {
-        if (s.key.trim()) {
-          specsObj[s.key.trim()] = s.value.trim();
-        }
-      });
-
-      const payload = {
-        name: name.trim(),
-        brand: brand.trim(),
-        sku: sku.trim().toUpperCase(),
+      const payload = buildAdminProductPayload({
+        name,
+        brand,
+        sku,
+        vendorReference,
         category: categoryId,
-        shortDescription: shortDescription.trim(),
-        description: description.trim(),
+        shortDescription,
+        description,
         price: Number(price),
-        currency: 'INR',
-        packQuantity: packQuantity.trim(),
+        packQuantity,
         minOrderQuantity: Number(minOrderQuantity),
         stockStatus,
-        images: imageUrl.trim() ? [imageUrl.trim()] : [],
-        specifications: specsObj,
-        status: 'active',
-      };
+        status: productStatus,
+        isFeatured,
+        images,
+        specifications,
+      });
 
       if (editingProduct) {
         await fetchApi(`/products/${editingProduct._id}`, {
@@ -185,6 +234,57 @@ export default function AdminProductsPage() {
       setFormError(err.message || 'Failed to save product details.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const template = new Blob([PRODUCT_CSV_TEMPLATE], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(template);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'vendor-products-template.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const uploadCsv = async (confirm: boolean) => {
+    if (!csvFile) {
+      setCsvError('Choose a CSV file first.');
+      return;
+    }
+    setCsvBusy(true);
+    setCsvError('');
+    try {
+      const body = new FormData();
+      body.append('file', csvFile);
+      const query = confirm ? 'confirm=true' : 'dryRun=true';
+      const response = await fetchApi<{ preview?: CsvImportPreview; importedCount?: number }>(
+        `/admin/products/import?${query}`,
+        { method: 'POST', body }
+      );
+      if (confirm) {
+        setCsvPreview(null);
+        setCsvFile(null);
+        await loadData();
+      } else {
+        setCsvPreview(response.preview || null);
+      }
+    } catch (err) {
+      const details =
+        typeof err === 'object' && err !== null && 'errors' in err && Array.isArray(err.errors)
+          ? err.errors.map((item: any) => {
+              if (typeof item === 'string') return item;
+              if (item && typeof item.row === 'number') return `Row ${item.row}: ${item.message}`;
+              if (item && typeof item.field === 'string') return `${item.field}: ${item.message}`;
+              return item?.message || 'Invalid value';
+            }).join(' ')
+          : '';
+      setCsvError(
+        `${err instanceof Error ? err.message : 'CSV operation failed.'}${details ? ` ${details}` : ''}`
+      );
+      if (confirm) setCsvPreview(null);
+    } finally {
+      setCsvBusy(false);
     }
   };
 
@@ -219,6 +319,86 @@ export default function AdminProductsPage() {
           <span>Add New Product Supply</span>
         </button>
       </div>
+
+      {pageError ? (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          {pageError}
+        </div>
+      ) : null}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+              <FileSpreadsheet className="h-4 w-4" />
+              Vendor CSV import
+            </h2>
+            <p className="mt-1 max-w-3xl text-xs text-slate-600">
+              Imports create new vendor records only. Review a dry-run preview before confirming;
+              existing SKU or product URL conflicts are never overwritten. Rows default to Draft.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadCsvTemplate}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Download className="h-4 w-4" />
+            Download CSV template
+          </button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <input
+            aria-label="Select vendor products CSV"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => {
+              setCsvFile(event.target.files?.[0] || null);
+              setCsvPreview(null);
+              setCsvError('');
+            }}
+            className="max-w-full text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold"
+          />
+          <button
+            type="button"
+            onClick={() => void uploadCsv(false)}
+            disabled={!csvFile || csvBusy}
+            className="rounded-lg bg-navy-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {csvBusy && !csvPreview ? 'Validating...' : 'Validate and preview'}
+          </button>
+          {csvPreview ? (
+            <button
+              type="button"
+              onClick={() => void uploadCsv(true)}
+              disabled={csvBusy}
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+            >
+              {csvBusy ? 'Importing...' : `Confirm import (${csvPreview.rowCount})`}
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-2 text-[11px] text-slate-500">
+          CSV specifications and image lists use JSON cells; image uploads are limited to JPEG, PNG,
+          and WebP in local development. Persistent production storage is not configured.
+        </p>
+        {csvError ? <p role="alert" className="mt-3 text-xs text-rose-700">{csvError}</p> : null}
+        {csvPreview ? (
+          <div role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">
+            <p className="font-bold">{csvPreview.rowCount} rows validated. No records have been written yet.</p>
+            <ul className="mt-2 space-y-1">
+              {csvPreview.products.slice(0, 5).map((product) => (
+                <li key={`${product.row}-${product.sku}`}>
+                  Row {product.row}: {product.name} · {product.sku} · {product.status}
+                </li>
+              ))}
+            </ul>
+            {csvPreview.products.length > 5 ? (
+              <p className="mt-1">And {csvPreview.products.length - 5} more validated rows.</p>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -283,7 +463,7 @@ export default function AdminProductsPage() {
                       <div className="flex items-center gap-3">
                         {product.images?.[0] ? (
                           <img
-                            src={product.images[0]}
+                            src={resolveApiAssetUrl(product.images[0])}
                             alt={product.name}
                             className="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0"
                           />
@@ -303,6 +483,9 @@ export default function AdminProductsPage() {
                               : product.dataOrigin === 'vendor'
                                 ? 'Vendor record'
                                 : 'Source unverified'}
+                          </div>
+                          <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                            {product.status || 'active'}
                           </div>
                         </div>
                       </div>
@@ -444,6 +627,20 @@ export default function AdminProductsPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Vendor Reference
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={vendorReference}
+                    onChange={(e) => setVendorReference(e.target.value)}
+                    placeholder="Supplier catalogue or part number"
+                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Category Division *
                   </label>
                   <select
@@ -508,15 +705,67 @@ export default function AdminProductsPage() {
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Image URL
+                    Product Images
                   </label>
-                  <input
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none"
-                  />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="url"
+                      value={newImageUrl}
+                      onChange={(e) => setNewImageUrl(e.target.value)}
+                      placeholder="https://supplier.example/product-image.jpg"
+                      className="min-w-0 flex-1 text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddImageUrl}
+                      disabled={!newImageUrl.trim()}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                    >
+                      Add image URL
+                    </button>
+                    <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">
+                      <Upload className="h-4 w-4" />
+                      {isUploadingImage ? 'Uploading...' : 'Upload image'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={isUploadingImage}
+                        onChange={(event) => {
+                          void handleUploadImage(event.target.files?.[0]);
+                          event.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    JPEG, PNG, or WebP up to 5 MB. Local uploads are development-only; production
+                    image storage awaits approval of a persistent provider.
+                  </p>
+                  {images.length ? (
+                    <ul className="mt-3 space-y-2">
+                      {images.map((image, index) => (
+                        <li key={`${image}-${index}`} className="flex items-center gap-3 rounded-lg border border-slate-200 p-2">
+                          <img
+                            src={resolveApiAssetUrl(image)}
+                            alt={`Product image ${index + 1}`}
+                            className="h-12 w-12 rounded object-cover"
+                          />
+                          <span className="min-w-0 flex-1 break-all text-[11px] text-slate-600">{image}</span>
+                          <button
+                            type="button"
+                            onClick={() => setImages((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                            className="text-xs font-semibold text-rose-700"
+                            aria-label={`Remove product image ${index + 1}`}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-slate-500">No verified product images have been added.</p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">
@@ -544,6 +793,32 @@ export default function AdminProductsPage() {
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Product Publication Status
+                  </label>
+                  <select
+                    value={productStatus}
+                    onChange={(e) => setProductStatus(e.target.value as ProductStatus)}
+                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                  >
+                    <option value="draft">Draft — not public</option>
+                    <option value="active">Active — visible in catalogue</option>
+                    <option value="archived">Archived — not public</option>
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Feature this product in the catalogue
+                </label>
               </div>
 
               {/* Dynamic Technical Specifications Editor */}
@@ -600,7 +875,7 @@ export default function AdminProductsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingImage}
                   className="px-6 py-2 bg-navy-900 hover:bg-navy-800 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-sm"
                 >
                   {isSaving ? 'Saving Product...' : editingProduct ? 'Update Product' : 'Create Product'}

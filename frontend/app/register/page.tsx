@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Mail, Lock, User, Building, Phone, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { trackEvent } from '../../lib/analytics';
 import { INDIAN_STATES_AND_UTS, isValidGSTIN, isValidIndianPinCode, isValidPhone } from '../../lib/market';
 
 export default function RegisterPage() {
@@ -23,6 +24,7 @@ export default function RegisterPage() {
   const [gstin, setGstin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [registrationNotice, setRegistrationNotice] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +41,7 @@ export default function RegisterPage() {
       if (gstin.trim() && !isValidGSTIN(gstin.trim())) {
         throw new Error('Enter a valid GSTIN format, or leave the field blank.');
       }
-      await register({
+      const result = await register({
         name,
         email,
         password,
@@ -51,7 +53,12 @@ export default function RegisterPage() {
         businessAddress,
         gstin: gstin.trim() || undefined,
       });
-      router.push('/');
+      setRegistrationNotice(
+        result.verificationEmailPreviewed
+          ? 'Your account is ready. A local mock message with a verification link was written to the backend logs; no email was delivered. You can continue using the catalogue while unverified.'
+          : 'Your account is ready, but email delivery is not configured. Verification instructions were not sent; you can still sign in.'
+      );
+      trackEvent('sign_up', { method: 'password', page: '/register' });
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please check the provided information.');
     } finally {
@@ -75,6 +82,19 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
+          {registrationNotice ? (
+            <div className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <p>{registrationNotice}</p>
+              <button
+                type="button"
+                onClick={() => router.push('/')}
+                className="mt-3 font-bold underline underline-offset-2"
+              >
+                Continue to catalogue
+              </button>
+            </div>
+          ) : null}
+
           {error && (
             <div className="mb-5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />

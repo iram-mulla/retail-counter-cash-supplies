@@ -20,11 +20,13 @@ Create a Render Web Service for the backend:
 
 - Service type: Web Service
 - Root Directory: `backend`
-- Build command:
+- Build command (exact, safe with `NODE_ENV=production` at build time):
 
 ```bash
-npm install && npm run build
+npm run build:render
 ```
+
+Equivalent explicit commands: `npm install --include=dev --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund`. `typescript` is a build-only devDependency: plain `npm install && npm run build` fails when `NODE_ENV=production` makes npm omit devDependencies. `build:render` installs devDependencies for `tsc`, compiles `dist/`, then prunes devDependencies so runtime starts with production dependencies only.
 
 - Start command:
 
@@ -53,13 +55,25 @@ npm run build
 Set these in the Render dashboard:
 
 - `NODE_ENV=production`
+- `APP_ENVIRONMENT=production`
+- `TRUST_PROXY_HOPS=1` only after verifying Render's single reverse-proxy hop on staging; leave unset (`0`) otherwise. Never set `true`/unbounded proxy trust.
 - `PORT` (Render usually supplies this automatically; do not hardcode it)
 - `MONGODB_URI` = your MongoDB connection string
 - `JWT_SECRET` = strong random secret, at least 32 characters
 - `CLIENT_URL` = exact deployed Vercel frontend origin, for example `https://your-app.vercel.app`
 - `ADMIN_SETUP_SECRET` = required only if you want to use `/api/auth/seed-admin` for first admin setup
+- `EMAIL_PROVIDER` = `disabled` until an approved email provider is configured
+- `PRODUCT_IMAGE_PROVIDER` = `disabled` until approved persistent media storage is configured
+- For approved Resend: `EMAIL_FROM`, `RESEND_API_KEY`
+- For approved Brevo: `EMAIL_FROM`, `BREVO_API_KEY`
+- For approved Cloudinary: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+  `CLOUDINARY_API_SECRET`, and optionally `CLOUDINARY_FOLDER`
 
 Do not expose or commit secret values in source code.
+
+Provider adapters are prepared but are not configured or activated. Keep provider credentials in
+the backend service's secret environment only; never add them to Vercel or mobile configuration.
+See `documentation/PROVIDER_INTEGRATION.md` and `documentation/STAGING_ENVIRONMENT.md`.
 
 ### Vercel environment variables
 
@@ -78,6 +92,11 @@ NEXT_PUBLIC_APP_NAME="Retail Counter & Cash Handling Supplies"
 ## 4) Database recommendation
 
 For production, use MongoDB Atlas instead of a local development database.
+
+The backend does not run legacy product-price migrations during startup, and Mongoose automatic
+index creation is disabled for production. Before a production release, review the required
+indexes and apply any missing indexes deliberately after an approved backup. Do not run the
+local-only legacy-price migration against Atlas.
 
 Recommended steps:
 
@@ -144,8 +163,10 @@ Yes, if you want to deploy the app to the cloud, you need to configure both serv
 5. Use build command:
 
 ```bash
-npm install && npm run build
+npm run build:render
 ```
+
+   (equivalent to `npm install --include=dev --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund`; required because `NODE_ENV=production` omits the TypeScript devDependency)
 
 6. Use start command:
 

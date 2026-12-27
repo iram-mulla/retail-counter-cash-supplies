@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import Module from 'node:module';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Product } from '../types';
+
+function readProjectFile(relativePath: string): string {
+  return readFileSync(join(__dirname, '..', '..', relativePath), 'utf8');
+}
 
 // Must be set before the env module is first imported so APP_ENV resolves a
 // valid public HTTPS API URL during the API client tests.
@@ -170,6 +176,57 @@ async function run() {
       (err: unknown) => err instanceof ApiError && err.status === 503
     );
     assert.equal(postCalls, 1, 'POST mutations must never be auto-retried');
+  });
+
+  await test('API client preserves multipart boundaries and resolves uploaded image URLs', async () => {
+    const { apiRequest, resolveApiAssetUrl } = await import('../services/api/client');
+    let requestHeaders: Headers | undefined;
+    (globalThis as any).fetch = async (_url: string, options: RequestInit) => {
+      requestHeaders = new Headers(options.headers);
+      return new Response(JSON.stringify({ success: true }), { status: 201 });
+    };
+
+    const form = new FormData();
+    form.append('file', new Blob(['name,sku'], { type: 'text/csv' }), 'products.csv');
+    await apiRequest('/admin/products/import', { method: 'POST', body: form });
+    assert.equal(requestHeaders?.get('content-type'), null);
+    assert.equal(
+      resolveApiAssetUrl('/uploads/products/550e8400-e29b-41d4-a716-446655440000.png'),
+      'https://example-api.onrender.com/uploads/products/550e8400-e29b-41d4-a716-446655440000.png'
+    );
+    assert.equal(resolveApiAssetUrl('javascript:alert(1)'), '');
+  });
+
+  await test('EAS preview and staging profiles fail closed on staging API host, never production API', () => {
+    const eas = JSON.parse(readProjectFile('eas.json')) as {
+      build: Record<string, { env?: Record<string, string> }>;
+    };
+    const productionApi = 'https://retail-cash-backend.onrender.com/api';
+    for (const profile of ['preview', 'staging']) {
+      const env = eas.build[profile]?.env || {};
+      assert.equal(env.APP_ENVIRONMENT, 'staging', `${profile} must declare APP_ENVIRONMENT=staging`);
+      assert.notEqual(env.EXPO_PUBLIC_API_URL, productionApi, `${profile} must not target production API`);
+      assert.match(env.EXPO_PUBLIC_API_URL || '', /^https:\/\/<SET_STAGING_API_HOST>\/api$/);
+      assert.equal(validateProductionApiUrl(env.EXPO_PUBLIC_API_URL || '', false).valid, false);
+    }
+    assert.equal(eas.build.production?.env?.EXPO_PUBLIC_API_URL, productionApi);
+  });
+
+  await test('Staging env template, ignore rule, app config scheme, and release-signing guard are present', () => {
+    const stagingEnv = readProjectFile('.env.staging.example');
+    assert.match(stagingEnv, /^APP_ENVIRONMENT=staging$/m);
+    assert.match(stagingEnv, /^EXPO_PUBLIC_API_URL=https:\/\/<SET_STAGING_API_HOST>\/api$/m);
+    assert.match(readProjectFile('.gitignore'), /^!\.env\.staging\.example$/m);
+
+    const appConfig = readProjectFile('app.config.ts');
+    assert.match(appConfig, /isStaging \? 'retailcashsupplies-staging' : 'retailcashsupplies'/);
+    assert.match(appConfig, /scheme: isStaging/);
+
+    const gradle = readProjectFile('android/app/build.gradle');
+    assert.match(gradle, /gradle\.taskGraph\.whenReady/);
+    assert.match(gradle, /RCS_ALLOW_DEBUG_SIGNED_RELEASE/);
+    assert.match(gradle, /throw new GradleException/);
+    assert.match(gradle, /signingConfig keystorePropertiesFile\.exists\(\) \? signingConfigs\.release : signingConfigs\.debug/);
   });
 
   console.log(`\nMOBILE UNIT TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);

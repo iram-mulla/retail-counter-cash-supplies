@@ -117,4 +117,7 @@ const EnquirySchema: Schema<IEnquiry> = new Schema(
   }
 );
 
+EnquirySchema.index({ userId: 1, createdAt: -1 });
+EnquirySchema.index({ status: 1, createdAt: -1 });
+
 export const Enquiry: Model<IEnquiry> = mongoose.model<IEnquiry>('Enquiry', EnquirySchema);

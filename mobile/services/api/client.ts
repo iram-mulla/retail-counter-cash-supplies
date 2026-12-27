@@ -84,9 +84,11 @@ export async function apiRequest<T>(endpoint: string, options: RequestOptions = 
 
     try {
       const token = options.skipAuth ? null : await getStoredToken();
+      const isMultipartBody =
+        typeof FormData !== 'undefined' && options.body instanceof FormData;
       const headers: Record<string, string> = {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(isMultipartBody ? {} : { 'Content-Type': 'application/json' }),
         ...(options.headers as Record<string, string> | undefined),
       };
       if (token) {
@@ -166,5 +168,23 @@ export async function apiRequest<T>(endpoint: string, options: RequestOptions = 
         externalSignal.removeEventListener('abort', onExternalAbort);
       }
     }
+
+  }
+}
+
+export function resolveApiAssetUrl(assetUrl: string): string {
+  if (assetUrl.startsWith('/uploads/products/')) {
+    if (!APP_ENV.apiBaseUrl) {
+      throw new ApiError('API base URL is required to load uploaded product images.', {
+        kind: 'config',
+      });
+    }
+    return new URL(assetUrl, new URL(APP_ENV.apiBaseUrl).origin).toString();
+  }
+  try {
+    const url = new URL(assetUrl);
+    return ['http:', 'https:'].includes(url.protocol) ? assetUrl : '';
+  } catch {
+    return '';
   }
 }

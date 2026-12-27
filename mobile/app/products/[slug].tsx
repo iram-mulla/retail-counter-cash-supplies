@@ -21,6 +21,7 @@ import { ErrorStateView, LoadingView } from '../../components/common/StateViews'
 import { PrimaryButton } from '../../components/common/PrimaryButton';
 import { StockBadge } from '../../components/products/StockBadge';
 import { ProductArtwork } from '../../components/products/ProductArtwork';
+import { resolveApiAssetUrl } from '../../services/api/client';
 
 export default function ProductDetailScreen() {
   const router = useRouter();
@@ -103,7 +104,7 @@ export default function ProductDetailScreen() {
               }}
               renderItem={({ item }) => (
                 <Image
-                  source={{ uri: item }}
+                  source={{ uri: resolveApiAssetUrl(item) }}
                   style={[styles.heroImage, { width: imageWidth }]}
                   contentFit="cover"
                   transition={200}

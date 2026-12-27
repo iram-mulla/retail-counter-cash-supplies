@@ -16,7 +16,7 @@ interface AuthContextValue {
   completeOnboarding: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
-  register: (payload: RegisterPayload) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<{ user: User; verificationEmailPreviewed: boolean }>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<User>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -120,7 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   };
 
-  const register = async (payload: RegisterPayload): Promise<User> => {
+  const register = async (
+    payload: RegisterPayload
+  ): Promise<{ user: User; verificationEmailPreviewed: boolean }> => {
     const data = await authService.register(payload);
     await SecureStore.setItemAsync(STORAGE_KEYS.AUTH_TOKEN, data.token);
     await completeOnboarding();
@@ -128,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsGuest(false);
     setPendingSessionValidation(false);
     setSessionNotice('');
-    return data.user;
+    return { user: data.user, verificationEmailPreviewed: data.verificationEmailPreviewed ?? false };
   };
 
   const updateProfile = async (payload: UpdateProfilePayload): Promise<User> => {
@@ -137,9 +139,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   };
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     await validateStoredSession();
-  };
+  }, [validateStoredSession]);
 
   const logout = async () => {
     await authService.logout().catch(() => undefined);

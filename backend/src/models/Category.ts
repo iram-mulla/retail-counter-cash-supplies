@@ -56,4 +56,6 @@ const CategorySchema: Schema<ICategory> = new Schema(
   }
 );
 
+CategorySchema.index({ isActive: 1, displayOrder: 1, name: 1 });
+
 export const Category: Model<ICategory> = mongoose.model<ICategory>('Category', CategorySchema);

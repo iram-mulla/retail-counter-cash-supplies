@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -75,7 +76,7 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      await register({
+      const result = await register({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -88,7 +89,13 @@ export default function RegisterScreen() {
         businessAddress: businessAddress.trim(),
         gstin: gstin.trim() || undefined,
       });
-      router.replace('/(tabs)/home');
+      Alert.alert(
+        'Business account created',
+        result.verificationEmailPreviewed
+          ? 'A local mock message with a verification link was written to the backend logs; no email was delivered. You can continue using the catalogue while unverified.'
+          : 'Email delivery is not configured, so verification instructions were not sent. You can still sign in.',
+        [{ text: 'Continue', onPress: () => router.replace('/(tabs)/home') }]
+      );
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.fieldErrors?.length) {

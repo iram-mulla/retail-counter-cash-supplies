@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -11,7 +10,6 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { MARKET_CONFIG } from '../../constants/market';
 import { useAuth } from '../../context/AuthContext';
 import { useNetwork } from '../../context/NetworkContext';
 import { ApiError } from '../../services/api/client';
@@ -30,7 +28,6 @@ export default function LoginScreen() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
 
   const handleLogin = async () => {
     setErrorMessage('');
@@ -113,11 +110,11 @@ export default function LoginScreen() {
           />
 
           <Pressable
-            onPress={() => setSupportModalOpen(true)}
+            onPress={() => router.push('/auth/forgot-password')}
             style={styles.forgotWrap}
             accessibilityRole="button"
           >
-            <Text style={styles.forgotText}>Need help accessing your account?</Text>
+            <Text style={styles.forgotText}>Forgot your password?</Text>
           </Pressable>
 
           <PrimaryButton title="Sign In" onPress={handleLogin} loading={loading} />
@@ -135,26 +132,6 @@ export default function LoginScreen() {
         </View>
       </ScrollView>
 
-      <Modal
-        visible={supportModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSupportModalOpen(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Password Assistance</Text>
-            <Text style={styles.modalBody}>
-              Self-service password reset via email/SMS is not currently enabled on the backend. Please contact the company administrator for account recovery support.
-            </Text>
-            <View style={styles.contactBox}>
-              <Text style={styles.contactLine}>Email: {MARKET_CONFIG.contacts.email}</Text>
-              <Text style={styles.contactLine}>Phone: {MARKET_CONFIG.contacts.phone}</Text>
-            </View>
-            <PrimaryButton title="Close" onPress={() => setSupportModalOpen(false)} />
-          </View>
-        </View>
-      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -234,36 +211,5 @@ const styles = StyleSheet.create({
   guestButtonText: {
     ...typography.bodyMedium,
     color: colors.textSecondary,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(7, 22, 43, 0.55)',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  modalTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  modalBody: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-  contactBox: {
-    backgroundColor: colors.navy50,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: 4,
-  },
-  contactLine: {
-    ...typography.caption,
-    color: colors.navy900,
-    fontWeight: '600',
   },
 });

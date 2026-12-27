@@ -1,11 +1,88 @@
-# Backend API Changes — Phase 4 Mobile Integration
+# Backend API Changes — Authentication, Admin Catalogue and Mobile Integration
 
-Last updated: 2026-12-01
+Last updated: 2026-12-21
 Verified against: `backend/` on branch `continue/mobile-phases-2-7`
 
 The mobile app reuses the existing Express/MongoDB API. No second backend, database or
 WebView is used. Three endpoints were required for the signed-in mobile experience and are
 implemented and covered by the backend integration suite.
+
+## Phase 2 — Authentication additions
+
+The existing registration/login flow and JWT access remain available while an account's email is
+unverified. Registration starts with `emailVerified: false`; clients show that state and offer a
+verification resend. Successful password reset increments a hidden `tokenVersion`, invalidating
+previous JWTs while allowing legacy tokens to continue to work until a password reset occurs.
+
+| Endpoint | Authentication | Behavior |
+|---|---|---|
+| `POST /api/auth/verify-email` | Public, rate-limited | Body `{ "token": "<64 hex characters>" }`; accepts a valid one-time email-verification token |
+| `POST /api/auth/resend-verification` | Public, rate-limited | Body `{ "email": "..." }`; returns the same generic `202` response for unknown, verified and unverified addresses |
+| `POST /api/auth/forgot-password` | Public, rate-limited | Body `{ "email": "..." }`; returns the same generic `202` response regardless of account existence |
+| `POST /api/auth/reset-password` | Public, rate-limited | Body `{ "token": "...", "password": "..." }`; requires an 8–128 character password, consumes the token once and invalidates existing JWTs |
+
+Action tokens are 256-bit random values. Only SHA-256 hashes are persisted in the
+`EmailActionToken` collection; token purpose and expiry are checked on every use. Links expire
+after 30 minutes. Consuming a token is an atomic conditional update, and issuing a replacement
+invalidates earlier unused tokens of the same purpose. MongoDB TTL cleanup is eventual; endpoint
+validation enforces expiry independently of that cleanup.
+
+The email-request endpoints (`forgot-password`, `resend-verification`) allow 5 requests per
+15 minutes per client IP. The token-consumption endpoints (`verify-email`, `reset-password`)
+allow 10 requests per 15 minutes per client IP.
+
+### Local email transport and production gate
+
+Development and test use a mock transport that writes a message preview to the backend console
+and an in-memory test outbox. It does not send mail. Web links carry the token in a URL fragment
+so it is not included in the HTTP request; mobile links use the app's `retailcashsupplies` scheme.
+The user must explicitly confirm verification after opening the link, which avoids automatic
+verification by email link scanners.
+
+The mock transport is disabled in production and other non-local environments. Registration
+continues to work but explicitly reports that verification delivery is unavailable;
+resend/recovery endpoints return `503` until an approved production transport is implemented.
+No provider, paid service, credential or provider-specific SDK has been selected.
+
+Before production email can be enabled, the owner must approve a provider and supply its API key
+or SMTP host/port/username/password, a verified sender address/domain, production web URL and
+mobile deep-link/app-link configuration. Provider credentials belong in Render environment
+variables. Domain SPF/DKIM (and preferably DMARC) records and delivery/bounce monitoring must
+also be configured. If the API is scaled beyond one instance, the current per-process rate-limit
+store should be replaced with a shared store.
+
+## Phase 3 — Admin vendor data, images and CSV import
+
+Existing product/category CRUD is now backed by stricter request validation and admin-only
+access. Admin product records have a private optional `vendorReference`; public product
+responses omit it. New products use the vendor data origin and a blank disclaimer, while new
+admin UI entries default to Draft. Non-active product listings (`status` other than `active`)
+and category listings with `includeInactive=true` require an administrator.
+
+| Endpoint | Authentication | Behavior |
+|---|---|---|
+| `POST /api/admin/product-images` | Admin | Multipart `image` file; JPEG/PNG/WebP content signatures only; 5 MB maximum |
+| `POST /api/admin/products/import?dryRun=true` | Admin | Multipart `file` CSV; validates rows and conflicts without writing |
+| `POST /api/admin/products/import?confirm=true` | Admin | Revalidates the submitted CSV and inserts new vendor records as drafts |
+| `GET /api/products?status=all` | Admin | Includes draft/archived records; public queries remain active-only |
+| `GET /api/categories?includeInactive=true` | Admin | Includes inactive categories |
+
+Image files receive generated UUID names and are stored locally only in development/test. The
+route returns `503` outside those environments. Local uploads are served only in development/
+test with `X-Content-Type-Options: nosniff`; there is no production filesystem fallback. Render
+local disk is not durable, so production upload support requires an approved persistent
+object-storage/CDN adapter and credentials. No provider has been integrated or activated.
+
+CSV files are limited to 1 MB and 500 rows. Headers are strict; `images` and `specifications`
+are JSON cells. The server validates every row and checks existing and in-file SKU/slug conflicts
+before preview or write. Dry-run has no database writes; confirmation must be explicit, imports
+never upsert existing products, and imported records are marked vendor-origin. Ordered inserts
+are not transactional on a standalone MongoDB deployment: if a concurrent unique-key conflict
+occurs, the error response gives the expected row count and inserted count when available, and
+requires an admin to review the catalogue before retrying.
+
+Adding `vendorReference` is backward-compatible and does not add a MongoDB index or require a
+data migration. Existing documents continue to deserialize with the field absent.
 
 ## Endpoints
 
@@ -104,7 +181,20 @@ Errors: `400` with `errors[]` for validation failures, `401` when unauthenticate
 
 `backend/src/scripts/testApi.ts` covers the endpoints above, including customer isolation
 (`403` for another customer's enquiry), admin-only access, profile field restrictions and
-redaction of internal admin notes. Current result: **44 passed, 0 failed**.
+redaction of internal admin notes. Current result: **95 passed, 0 failed**, including token hashing, expiry, one-use/replacement,
+generic recovery responses, rate limiting, session revocation, admin product/category CRUD,
+vendor-reference privacy, image authorization/content/size checks, CSV preview/confirmation and
+CSV 500-row/1 MB limits, plus Phase 1 demo-data regressions.
+
+### Remaining deployment gates
+
+- Production email remains disabled until a provider, verified sender/domain and credentials are
+  approved and configured.
+- Production product-image uploads remain disabled until a durable object-storage/CDN provider
+  is selected and approved. No Atlas changes or migration are needed for vendorReference.
+- The current backend dependency audit reports two critical MongoDB/Mongoose advisories and one
+  high Zod advisory. The compatible `npm audit fix` updates were applied, but remediation requires
+  major upgrades to Mongoose 9 and Zod 4; those breaking upgrades were not applied in this phase.
 
 ## Live Render deployment check (2026-12-01)
 

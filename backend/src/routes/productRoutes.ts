@@ -10,10 +10,15 @@ import {
 import { authenticate, requireAdmin } from '../middleware/authMiddleware';
 import { validateRequest } from '../middleware/validate';
 import { createProductSchema, updateProductSchema } from '../validators/productValidator';
+import { requireAdminForQuery } from '../middleware/adminQueryAuth';
 
 const router = Router();
 
-router.get('/', getProducts);
+router.get(
+  '/',
+  requireAdminForQuery((req) => req.query.status !== undefined && req.query.status !== 'active'),
+  getProducts
+);
 router.get('/meta/brands', getProductBrands);
 router.get('/:idOrSlug', getProductByIdOrSlug);
 router.post('/', authenticate, requireAdmin, validateRequest(createProductSchema), createProduct);

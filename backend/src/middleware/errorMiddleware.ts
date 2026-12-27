@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ENV } from '../config/env';
+import { redactMongoUris } from '../config/db';
 
 export interface AppError extends Error {
   statusCode?: number;
@@ -15,23 +16,20 @@ export const errorHandler = (
   next: NextFunction
 ): void => {
   let statusCode = err.statusCode || 500;
-  let message = err.message || 'Internal Server Error';
+  let message = redactMongoUris(err.message || 'Internal Server Error');
+  const isProduction = ENV.NODE_ENV === 'production';
+  const requestId: string | undefined = res.locals.requestId;
 
-  // Handle Mongoose duplicate key error (E11000)
-  if (err.code === 11000 && err.keyValue) {
+  if (err.code === 11000) {
     statusCode = 409;
-    const key = Object.keys(err.keyValue)[0];
-    const value = err.keyValue[key];
-    message = `Duplicate field value entered: ${key} '${value}'. Please use another value.`;
+    message = 'A record with those details already exists.';
   }
 
-  // Handle Mongoose CastError (e.g., invalid ObjectId)
   if (err.name === 'CastError') {
     statusCode = 400;
     message = 'Resource not found or invalid identifier format';
   }
 
-  // Handle Mongoose ValidationError
   if (err.name === 'ValidationError' && err.errors) {
     statusCode = 400;
     message = Object.values(err.errors)
@@ -39,21 +37,48 @@ export const errorHandler = (
       .join(', ');
   }
 
-  console.error(`[Error] ${req.method} ${req.url} - ${statusCode} - ${message}`);
-  if (ENV.NODE_ENV !== 'production' && statusCode === 500) {
-    console.error(err.stack);
+  if (isProduction && statusCode >= 500) {
+    message = 'Internal Server Error';
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        requestId,
+        method: req.method,
+        path: req.path,
+        statusCode,
+        errorName: err.name,
+      })
+    );
+  } else {
+    console.error(
+      JSON.stringify({
+        level: statusCode >= 500 ? 'error' : 'warn',
+        requestId,
+        method: req.method,
+        path: req.path,
+        statusCode,
+        message: redactMongoUris(message),
+      })
+    );
+  }
+  if (!isProduction && statusCode >= 500) {
+    console.error(redactMongoUris(err.stack || ''));
   }
 
   res.status(statusCode).json({
     success: false,
     message,
-    ...(ENV.NODE_ENV === 'development' && { stack: err.stack }),
+    ...(requestId ? { requestId } : {}),
+    ...(ENV.NODE_ENV === 'development' && { stack: redactMongoUris(err.stack || '') }),
   });
 };
 
 export const notFoundHandler = (req: Request, res: Response): void => {
+  const requestId: string | undefined = res.locals.requestId;
+  // Do not reflect req.originalUrl: query strings may contain tokens or PII.
   res.status(404).json({
     success: false,
-    message: `Resource not found at ${req.method} ${req.originalUrl}`,
+    message: 'Resource not found.',
+    ...(requestId ? { requestId } : {}),
   });
 };

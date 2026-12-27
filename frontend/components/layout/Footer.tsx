@@ -29,9 +29,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 2: Categories */}
           <div>
-            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
+            <h2 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
               Product Categories
-            </h4>
+            </h2>
             <ul className="space-y-3 text-sm text-slate-300">
               <li>
                 <Link
@@ -78,9 +78,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 3: Quick Navigation */}
           <div>
-            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
+            <h2 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
               Procurement & Tools
-            </h4>
+            </h2>
             <ul className="space-y-3 text-sm text-slate-300">
               <li>
                 <Link href="/compare" className="hover:text-white transition-colors">
@@ -112,9 +112,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 4: Commercial Inquiries */}
           <div className="space-y-4">
-            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
+            <h2 className="text-white text-xs font-bold uppercase tracking-wider mb-5 text-sky-400">
               Commercial Help Desk
-            </h4>
+            </h2>
             <div className="flex items-start gap-3 text-sm text-slate-300">
               <Phone className="w-5 h-5 text-sky-400 mt-0.5 flex-shrink-0" />
               <div>

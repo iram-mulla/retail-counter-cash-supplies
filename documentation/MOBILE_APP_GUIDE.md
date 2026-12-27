@@ -1,6 +1,6 @@
 # Mobile Application Guide
 
-Last updated: 2026-12-01
+Last updated: 2026-12-21
 Location: `mobile/`
 Stack: Expo SDK 58, React Native 0.88, React 19.3, TypeScript, Expo Router
 
@@ -23,7 +23,7 @@ mobile/
     _layout.tsx                  Root providers, session/bootstrap gate, global banners
     index.tsx                    Entry redirect (onboarding / tabs)
     onboarding/index.tsx         First-run slides, guest and auth entry
-    auth/                        login.tsx, register.tsx
+    auth/                        login, register, forgot/reset password, email verification
     (tabs)/                      home.tsx, categories.tsx, enquiry.tsx, compare.tsx, profile.tsx
     products/index.tsx           Paginated catalogue, sorting and filters
     products/[slug].tsx          Product detail, enquiry deep link, comparison
@@ -81,9 +81,14 @@ A release build therefore cannot silently depend on a laptop, Metro, localhost o
 
 ## Feature scope
 
-Implemented: onboarding, guest browsing, registration, login, catalogue browsing, categories,
-search, product detail, comparison, guest and authenticated enquiries, enquiry history/detail,
-profile editing, settings and API health display.
+Implemented: onboarding, guest browsing, registration, login, email verification and resend,
+password recovery, catalogue browsing, categories, search, product detail, comparison, guest and
+authenticated enquiries, enquiry history/detail, profile editing, settings and API health display.
+
+Authentication action links open the web verification/reset pages or the corresponding Expo
+routes through the `retailcashsupplies` scheme. The backend uses only a local mock transport in
+development/test; link previews appear in backend logs, not in an inbox. Production mail delivery
+is intentionally unavailable until a provider is approved and configured.
 
 Not implemented by design: shopping cart, checkout, payments and order tracking. These require
 separate stakeholder approval and are out of scope for this milestone.

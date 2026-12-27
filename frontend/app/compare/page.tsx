@@ -2,10 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Scale, Trash2, ArrowRight, Check, X, AlertCircle, Send, ChevronRight } from 'lucide-react';
+import { Scale, Trash2, ArrowRight, Check, X, AlertCircle, Send, ChevronRight, Package } from 'lucide-react';
 import { useCompare } from '../../context/CompareContext';
 import { StockBadge } from '../../components/ui/Badge';
 import { formatINR } from '../../lib/market';
+import { resolveApiAssetUrl } from '../../lib/api';
 
 export default function ComparePage() {
   const { compareList, removeFromCompare, clearCompare } = useCompare();
@@ -25,7 +26,7 @@ export default function ComparePage() {
         </div>
         <h1 className="text-2xl font-bold text-slate-900 mb-2">No Products in Comparison</h1>
         <p className="text-sm text-slate-500 max-w-md mx-auto mb-8">
-          You haven't selected any retail cash handling supplies for side-by-side specification comparison yet.
+          You haven&apos;t selected any retail cash handling supplies for side-by-side specification comparison yet.
         </p>
         <Link
           href="/products"
@@ -92,11 +93,17 @@ export default function ComparePage() {
                       <X className="w-3.5 h-3.5" />
                     </button>
                     <div className="aspect-[4/3] rounded-lg bg-slate-100 overflow-hidden mb-3 border border-slate-200">
-                      <img
-                        src={product.images?.[0] || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=400&q=80'}
-                        alt={product.name}
-                        className="w-full h-full object-cover"
-                      />
+                      {product.images?.[0] ? (
+                        <img
+                          src={resolveApiAssetUrl(product.images[0])}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <Package className="h-8 w-8 text-slate-400" aria-label="Product image pending" />
+                        </div>
+                      )}
                     </div>
                     <Link
                       href={`/products/${product.slug}`}

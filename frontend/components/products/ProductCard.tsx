@@ -8,6 +8,7 @@ import { StockBadge } from '../ui/Badge';
 import { useCompare } from '../../context/CompareContext';
 import { formatINR } from '../../lib/market';
 import { ProductArtwork } from './ProductArtwork';
+import { resolveApiAssetUrl } from '../../lib/api';
 
 interface ProductCardProps {
   product: Product;
@@ -27,7 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div className="relative aspect-[4/3] bg-slate-50 overflow-hidden border-b border-slate-100">
         {product.images?.[0] ? (
           <img
-            src={product.images[0]}
+            src={resolveApiAssetUrl(product.images[0])}
             alt={product.name}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
             loading="lazy"

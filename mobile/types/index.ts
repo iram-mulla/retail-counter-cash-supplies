@@ -8,6 +8,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
   role: UserRole;
   companyName?: string;
   phone?: string;
@@ -38,6 +39,7 @@ export interface Product {
   category: Category | string;
   brand: string;
   sku: string;
+  vendorReference?: string;
   dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;

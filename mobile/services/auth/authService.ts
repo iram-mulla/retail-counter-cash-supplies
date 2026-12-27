@@ -4,8 +4,14 @@ import { User } from '../../types';
 export interface AuthResponse {
   success: boolean;
   message?: string;
+  verificationEmailPreviewed?: boolean;
   token: string;
   user: User;
+}
+
+export interface EmailActionResponse {
+  success: boolean;
+  message: string;
 }
 
 export interface RegisterPayload {
@@ -54,6 +60,42 @@ export const authService = {
         email: payload.email.trim().toLowerCase(),
         gstin: payload.gstin?.trim() || undefined,
       }),
+    });
+  },
+
+  requestEmailVerification(email: string) {
+    return apiRequest<EmailActionResponse>('/auth/resend-verification', {
+      method: 'POST',
+      skipAuth: true,
+      suppressUnauthorizedCallback: true,
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  verifyEmail(token: string) {
+    return apiRequest<EmailActionResponse>('/auth/verify-email', {
+      method: 'POST',
+      skipAuth: true,
+      suppressUnauthorizedCallback: true,
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  requestPasswordReset(email: string) {
+    return apiRequest<EmailActionResponse>('/auth/forgot-password', {
+      method: 'POST',
+      skipAuth: true,
+      suppressUnauthorizedCallback: true,
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  resetPassword(token: string, password: string) {
+    return apiRequest<EmailActionResponse>('/auth/reset-password', {
+      method: 'POST',
+      skipAuth: true,
+      suppressUnauthorizedCallback: true,
+      body: JSON.stringify({ token, password }),
     });
   },
 

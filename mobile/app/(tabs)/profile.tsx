@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,10 +6,29 @@ import { useAuth } from '../../context/AuthContext';
 import { colors, radius, shadows, spacing, typography } from '../../theme/tokens';
 import { formatBusinessAddress, formatPhone } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
+import { authService } from '../../services/auth/authService';
+import { ApiError } from '../../services/api/client';
 
 export default function ProfileTabScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [sendingVerification, setSendingVerification] = useState(false);
+
+  const resendVerification = async () => {
+    if (!user || sendingVerification) return;
+    setSendingVerification(true);
+    try {
+      const response = await authService.requestEmailVerification(user.email);
+      Alert.alert('Check your email', response.message);
+    } catch (error) {
+      Alert.alert(
+        'Unable to send email',
+        error instanceof ApiError ? error.message : 'Please try again later.'
+      );
+    } finally {
+      setSendingVerification(false);
+    }
+  };
 
   const confirmLogout = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out of your business account?', [
@@ -61,7 +80,11 @@ export default function ProfileTabScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.accountCard}>
         <Text style={styles.accountEyebrow}>
-          {user.role === 'admin' ? 'ADMINISTRATOR ACCOUNT' : 'VERIFIED CUSTOMER ACCOUNT'}
+          {user.role === 'admin'
+            ? 'ADMINISTRATOR ACCOUNT'
+            : user.emailVerified
+              ? 'VERIFIED CUSTOMER ACCOUNT'
+              : 'CUSTOMER ACCOUNT'}
         </Text>
         <Text style={styles.accountName}>{user.name}</Text>
         <Text style={styles.accountEmail}>{user.email}</Text>
@@ -72,6 +95,24 @@ export default function ProfileTabScreen() {
           </View>
         ) : null}
       </View>
+
+      {user.emailVerified === false ? (
+        <View style={styles.verificationCard}>
+          <View style={styles.verificationHeading}>
+            <Ionicons name="mail-unread-outline" size={20} color={colors.warningText} />
+            <Text style={styles.verificationTitle}>Verify your email address</Text>
+          </View>
+          <Text style={styles.verificationBody}>
+            Your account remains usable, but verify {user.email} to confirm it belongs to you.
+          </Text>
+          <PrimaryButton
+            title={sendingVerification ? 'Sending...' : 'Resend verification email'}
+            onPress={() => void resendVerification()}
+            loading={sendingVerification}
+            variant="outline"
+          />
+        </View>
+      ) : null}
 
       <View style={styles.menuCard}>
         <MenuRow
@@ -203,6 +244,27 @@ const styles = StyleSheet.create({
   accountEmail: {
     ...typography.body,
     color: '#CBD5E1',
+  },
+  verificationCard: {
+    backgroundColor: colors.warningBg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.warningBorder,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  verificationHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  verificationTitle: {
+    ...typography.bodyMedium,
+    color: colors.warningText,
+  },
+  verificationBody: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   companyPill: {
     alignSelf: 'flex-start',

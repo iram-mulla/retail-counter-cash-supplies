@@ -9,6 +9,7 @@ import { buildComparisonSpecRows, hasFieldDifference } from '../../utils/compare
 import { formatINR } from '../../utils/formatters';
 import { EmptyStateView } from '../../components/common/StateViews';
 import { StockBadge } from '../../components/products/StockBadge';
+import { resolveApiAssetUrl } from '../../services/api/client';
 
 const COL_WIDTH = 176;
 const LABEL_WIDTH = 128;
@@ -72,7 +73,7 @@ export default function CompareScreen() {
                   <View style={styles.thumbBox}>
                     {product.images?.[0] ? (
                       <Image
-                        source={{ uri: product.images[0] }}
+                        source={{ uri: resolveApiAssetUrl(product.images[0]) }}
                         style={styles.thumb}
                         contentFit="cover"
                       />

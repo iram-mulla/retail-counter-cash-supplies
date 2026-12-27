@@ -3,8 +3,8 @@ import { isValidGSTIN, isValidIndianPinCode, isValidPhone, INDIAN_STATES_AND_UTS
 
 export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  email: z.string().trim().email('Invalid email address').max(254),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
   companyName: z.string().min(2).max(150),
   phone: z.string().refine(isValidPhone, 'Enter a valid Indian mobile number or international number with country code'),
   country: z.string().default(MARKET_CONFIG.countryName),
@@ -16,16 +16,38 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().email('Invalid email address').max(254),
   password: z.string().min(1, 'Password is required'),
 });
 
-export const seedAdminSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(8),
-  setupSecret: z.string().min(1, 'Setup secret is required'),
-});
+const emailActionTokenSchema = z.string().regex(/^[a-f0-9]{64}$/i, 'Invalid or expired link.');
+
+export const emailAddressSchema = z.string().trim().email('Invalid email address').max(254);
+
+export const verifyEmailSchema = z.object({
+  token: emailActionTokenSchema,
+}).strict();
+
+export const requestEmailActionSchema = z.object({
+  email: emailAddressSchema,
+}).strict();
+
+export const resetPasswordSchema = z.object({
+  token: emailActionTokenSchema,
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long.')
+    .max(128, 'Password cannot exceed 128 characters.'),
+}).strict();
+
+export const seedAdminSchema = z
+  .object({
+    name: z.string().min(2).max(100),
+    email: z.string().trim().email('Invalid email address').max(254),
+    password: z.string().min(8).max(128),
+    setupSecret: z.string().min(1, 'Setup secret is required').max(512),
+  })
+  .strict();
 
 export const updateProfileSchema = z
   .object({

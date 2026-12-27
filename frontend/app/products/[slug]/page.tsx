@@ -17,7 +17,7 @@ import {
   ArrowRight,
   Send,
 } from 'lucide-react';
-import { fetchApi } from '../../../lib/api';
+import { fetchApi, resolveApiAssetUrl } from '../../../lib/api';
 import { Product } from '../../../types';
 import { StockBadge } from '../../../components/ui/Badge';
 import { useCompare } from '../../../context/CompareContext';
@@ -32,7 +32,6 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string>('');
-  const [showEnquiryModal, setShowEnquiryModal] = useState(false);
 
   const { isInCompare, addToCompare } = useCompare();
 
@@ -124,7 +123,7 @@ export default function ProductDetailPage() {
           <div className="aspect-square bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative shadow-sm">
             {selectedImage || product.images?.[0] ? (
               <img
-                src={selectedImage || product.images[0]}
+                src={resolveApiAssetUrl(selectedImage || product.images[0])}
                 alt={product.name}
                 className="w-full h-full object-cover object-center"
               />
@@ -147,7 +146,7 @@ export default function ProductDetailPage() {
                     selectedImage === img ? 'border-navy-900 shadow-sm' : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img                   src={resolveApiAssetUrl(img)} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -317,7 +316,7 @@ export default function ProductDetailPage() {
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8">
         <div className="max-w-2xl mx-auto mb-6 text-center">
           <h3 className="text-xl font-bold text-navy-950">
-            Enquire Directly About "{product.name}"
+            Enquire Directly About &quot;{product.name}&quot;
           </h3>
           <p className="text-xs text-slate-500 mt-1">
             Submit your required pack quantity and destination location for formal quotation.

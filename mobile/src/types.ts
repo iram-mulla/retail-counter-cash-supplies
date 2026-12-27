@@ -2,6 +2,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
   role: 'customer' | 'admin';
   companyName?: string;
   phone?: string;
@@ -29,6 +30,7 @@ export interface Product {
   category: Category | string;
   brand: string;
   sku: string;
+  vendorReference?: string;
   description: string;
   shortDescription: string;
   images: string[];

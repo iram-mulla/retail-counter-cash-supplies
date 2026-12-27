@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   ShieldCheck,
   User,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -39,6 +40,11 @@ export const AdminSidebar: React.FC = () => {
       name: 'Commercial Enquiries',
       href: '/admin/enquiries',
       icon: Inbox,
+    },
+    {
+      name: 'Customer Feedback',
+      href: '/admin/feedback',
+      icon: MessageSquare,
     },
   ];
 

@@ -8,6 +8,7 @@ import { Product } from '../../types';
 import { formatINR } from '../../utils/formatters';
 import { StockBadge } from './StockBadge';
 import { ProductArtwork } from './ProductArtwork';
+import { resolveApiAssetUrl } from '../../services/api/client';
 
 export function ProductCard({
   product,
@@ -42,7 +43,7 @@ export function ProductCard({
         <View style={styles.imageBox}>
           {product.images?.[0] ? (
             <Image
-              source={{ uri: product.images[0] }}
+              source={{ uri: resolveApiAssetUrl(product.images[0]) }}
               style={styles.image}
               contentFit="cover"
               transition={200}

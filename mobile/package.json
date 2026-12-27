@@ -21,7 +21,8 @@
     "react": "19.3.0",
     "react-native": "^0.88.2",
     "react-native-safe-area-context": "^5.11.1",
-    "react-native-screens": "~4.31.0"
+    "react-native-screens": "~4.31.0",
+    "retail-counter-cash-handling-supplies-monorepo": "file:.."
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
@@ -29,6 +30,14 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "minimatch@^11.0.1": "11.0.20",
+    "@expo/fingerprint": {
+      "minimatch": "11.0.20"
+    },
+    "plist": "6.0.1"
   },
   "scripts": {
     "start": "node ./node_modules/expo/bin/cli start",

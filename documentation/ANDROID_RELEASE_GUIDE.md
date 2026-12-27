@@ -1,6 +1,6 @@
 # Android Release Guide
 
-Last updated: 2026-12-01
+Last updated: 2026-12-22
 App directory: `mobile/`
 Package identifier: `com.retailcashsupplies.mobile`
 Production API URL: `https://retail-cash-backend.onrender.com/api`
@@ -116,23 +116,23 @@ The repository path contains spaces and `&`. This breaks several build steps:
   (`clang++: error: no such file or directory ...Retail_Counter_`).
 - The Expo JS bundling step has the same problem.
 
-Invoke the wrapper JAR directly **and** map the repository to a drive letter so no build tool sees
-the `&` or spaces:
+Mapping the repository with `subst` is insufficient because Gradle canonicalizes the path back to
+the original directory. The Phase 5 build instead used a temporary project copy under a physical
+path with no spaces or `&`, and set the supported CMake object-path limit. Keep the release
+keystore outside Git and ensure the temporary copy does not include local `.env` files.
 
 ```powershell
-# Once per session (or after reboot). X: must be free.
-subst X: "E:\Ricoz\Retail Counter & Cash Handling  Supplies"
-
 $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA "Android\Sdk"
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 $env:EXPO_PUBLIC_API_URL = "https://retail-cash-backend.onrender.com/api"
+$env:NODE_ENV = "production"
 
-Set-Location "X:\mobile\android"
+Set-Location "C:\rcs-build\mobile\android"
 java -classpath "gradle\wrapper\gradle-wrapper.jar" `
-  org.gradle.wrapper.GradleWrapperMain assembleRelease --no-daemon
+  org.gradle.wrapper.GradleWrapperMain assembleRelease --no-daemon `
+  -PreactNativeArchitectures=arm64-v8a `
+  -Dorg.gradle.project.expo.android.cmakeObjectPathMax=200
 ```
-
-Remove the mapping when finished with `subst X: /D`.
 
 Output (the physical path is the same directory):
 
@@ -145,13 +145,16 @@ Copy the signed artifact to the release directory (Git-ignored):
 ```powershell
 New-Item -ItemType Directory -Force -Path "..\releases" | Out-Null
 Copy-Item "app\build\outputs\apk\release\app-release.apk" `
-  "..\releases\Retail-Counter-Cash-Supplies-v1.0.0.apk"
+  "..\releases\Retail-Cash-Supplies-v1.0.0-phase5.apk"
 ```
+
+The verified Phase 5 APK targets arm64-v8a. A Play Store AAB has not been built. The CMake
+object-path setting avoids the Windows path-length failure observed with this repository path.
 
 ## 5. Build the production AAB
 
 ```powershell
-Set-Location "X:\mobile\android"
+Set-Location "C:\rcs-build\mobile\android"
 java -classpath "gradle\wrapper\gradle-wrapper.jar" `
   org.gradle.wrapper.GradleWrapperMain bundleRelease --no-daemon
 ```
@@ -170,9 +173,9 @@ stakeholder approval.
 ```powershell
 $sdk = $env:ANDROID_HOME
 & "$sdk\build-tools\37.0.0\apksigner.bat" verify --verbose --print-certs `
-  "mobile\releases\Retail-Counter-Cash-Supplies-v1.0.0.apk"
+  "mobile\releases\Retail-Cash-Supplies-v1.0.0-phase5.apk"
 & "$sdk\build-tools\37.0.0\aapt2.exe" dump badging `
-  "mobile\releases\Retail-Counter-Cash-Supplies-v1.0.0.apk"
+  "mobile\releases\Retail-Cash-Supplies-v1.0.0-phase5.apk"
 ```
 
 Check:
@@ -188,7 +191,7 @@ With USB debugging enabled and the phone connected:
 
 ```powershell
 & "$env:ANDROID_HOME\platform-tools\adb.exe" install -r `
-  "mobile\releases\Retail-Counter-Cash-Supplies-v1.0.0.apk"
+  "mobile\releases\Retail-Cash-Supplies-v1.0.0-phase5.apk"
 ```
 
 Or copy the APK to the phone and open it, allowing installation from the file manager. The app
@@ -196,17 +199,29 @@ does not need Expo Go, Metro or the development laptop.
 
 ## 8. EAS alternative (optional)
 
-`eas.json` keeps `development`, `preview` and `production` profiles. The preview and production
-profiles now contain the confirmed Render URL. If an Expo account is later linked:
+`eas.json` keeps `development`, `preview`, `staging` and `production` profiles. The preview and
+production profiles point to the production API. The staging profile contains an intentionally
+invalid API-host placeholder until an approved staging URL exists. `mobile/app.config.ts`
+assigns staging the separate package ID `com.retailcashsupplies.mobile.staging`; production
+retains `com.retailcashsupplies.mobile`. This allows both apps to be installed side-by-side.
+
+After staging is approved and its health endpoint is verified, replace
+`https://<SET_STAGING_API_HOST>/api` in the EAS staging profile with the exact staging HTTPS URL.
+Then run:
 
 ```powershell
 cd mobile
-npx eas-cli@latest login
-npx eas-cli@latest init
-npx eas-cli@latest build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile staging
 ```
 
-`eas init` adds `extra.eas.projectId` to `app.json`; that value is not a secret.
+EAS CLI/account access is not available in the current environment and was not installed or
+initialized. For a local Gradle staging build, set `APP_ENVIRONMENT=staging` and
+`EXPO_PUBLIC_API_URL` to the verified staging API URL before Expo prebuild/bundling. Do not copy
+production `.env` values into the staging build environment.
+
+The staging profile has not been built: there is no approved staging backend URL yet. Its
+placeholder is rejected by the mobile URL validator, so it cannot silently become a usable API
+target.
 
 ## 9. Store submission (requires stakeholder approval)
 
@@ -224,3 +239,35 @@ Before submitting:
 cd mobile
 eas submit --platform android --profile production
 ```
+
+## 10. Phase 5 physical-device QA
+
+The APK embeds the public Render URL. The current live backend is not the Phase 5 build, so do not
+perform registration, password reset, enquiry submission, profile changes or other write actions
+against production. Use a staging backend for write-flow testing, or get separate approval before
+using production test accounts/data.
+
+After verifying the APK signature and embedded URL:
+
+1. Install the APK and confirm that it opens without Expo Go, Metro or a development laptop.
+2. On Wi-Fi and mobile data, browse catalogue/categories, search, product detail and comparison.
+3. Confirm that login and password recovery screens open. Do not enter real credentials until the
+   API target is explicitly confirmed.
+4. On approved staging only, exercise registration, email verification, password recovery,
+   authenticated and guest enquiries, profile editing and session restoration.
+5. Test airplane mode, reconnection, app relaunch, Android back navigation and small-screen layout.
+6. Record phone model, Android version, network type and reproducible failures; never include
+   passwords, tokens or private customer data in a report.
+
+## 11. Phase 7 staging-device safety
+
+- Do not use the Phase 5 production-URL APK for staging write tests.
+- Build and verify the staging APK only after the staging backend is approved and reachable.
+- Check the staging package is `com.retailcashsupplies.mobile.staging` and the bundle contains
+  only the staging HTTPS API URL before installing it.
+- The staging package suffix permits side-by-side installation and prevents replacing the
+  production app.
+- The Phase 5 APK manifest also declares `ACCESS_WIFI_STATE`, `USE_BIOMETRIC`,
+  `USE_FINGERPRINT`, and an Android-generated dynamic-receiver permission in addition to
+  `INTERNET` and `ACCESS_NETWORK_STATE`. Review the merged manifest and dependency requirements
+  before store submission; the application source has no biometric flow.
