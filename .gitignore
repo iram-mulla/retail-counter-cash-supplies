@@ -37,4 +37,8 @@ mongodb_data/
 
 
 # Temporary Expo verification exports
+mobile/.expo-export-check/frontend/tsconfig.tsbuildinfo
+
+**/tsconfig.tsbuildinfo
+
 mobile/.expo-export-check/
