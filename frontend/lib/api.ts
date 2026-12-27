@@ -29,7 +29,9 @@ export async function fetchApi<T = any>(
   }
 
   const defaultHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(typeof FormData !== 'undefined' && options.body instanceof FormData
+      ? {}
+      : { 'Content-Type': 'application/json' }),
   };
 
   if (token) {
@@ -56,4 +58,19 @@ export async function fetchApi<T = any>(
   }
 
   return data as T;
+}
+
+export function resolveApiAssetUrl(assetUrl: string, apiBase = API_BASE): string {
+  if (assetUrl.startsWith('/uploads/products/')) {
+    if (!apiBase) {
+      throw new Error('NEXT_PUBLIC_API_URL is required to load locally uploaded product images.');
+    }
+    return new URL(assetUrl, new URL(apiBase).origin).toString();
+  }
+  try {
+    const url = new URL(assetUrl);
+    return ['http:', 'https:'].includes(url.protocol) ? assetUrl : '';
+  } catch {
+    return '';
+  }
 }

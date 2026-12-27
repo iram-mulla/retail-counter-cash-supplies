@@ -2,11 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Scale, Check, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Scale, Check, ArrowRight } from 'lucide-react';
 import { Product } from '../../types';
 import { StockBadge } from '../ui/Badge';
 import { useCompare } from '../../context/CompareContext';
 import { formatINR } from '../../lib/market';
+import { ProductArtwork } from './ProductArtwork';
+import { resolveApiAssetUrl } from '../../lib/api';
 
 interface ProductCardProps {
   product: Product;
@@ -24,15 +26,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     <div className="group bg-white rounded-2xl border border-slate-200/90 hover:border-navy-300 hover:shadow-cardHover transition-all duration-200 flex flex-col h-full overflow-hidden">
       {/* Top Image & Badges */}
       <div className="relative aspect-[4/3] bg-slate-50 overflow-hidden border-b border-slate-100">
-        <img
-          src={
-            product.images?.[0] ||
-            'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80'
-          }
-          alt={product.name}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-          loading="lazy"
-        />
+        {product.images?.[0] ? (
+          <img
+            src={resolveApiAssetUrl(product.images[0])}
+            alt={product.name}
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
+          />
+        ) : (
+          <ProductArtwork category={product.category} dataOrigin={product.dataOrigin} />
+        )}
 
         {/* Floating Stock Badge */}
         <div className="absolute top-3.5 left-3.5">
@@ -62,6 +65,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               Featured Supply
             </span>
           </div>
+        )}
+        {product.dataOrigin === 'demo' && (
+          <span className="absolute bottom-3 right-3 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">
+            Mock data
+          </span>
         )}
       </div>
 

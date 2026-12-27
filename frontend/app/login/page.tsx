@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { sanitizeNextPath } from '../../lib/adminSession';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,10 +23,12 @@ export default function LoginPage() {
 
     try {
       const user = await login(email, password);
+      const rawNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+      const nextPath = rawNext ? sanitizeNextPath(rawNext) : null;
       if (user.role === 'admin') {
-        router.push('/admin');
+        router.push(nextPath && nextPath.startsWith('/admin') ? nextPath : '/admin');
       } else {
-        router.push('/');
+        router.push(nextPath && !nextPath.startsWith('/admin') ? nextPath : '/');
       }
     } catch (err: any) {
       setError(err.message || 'Invalid email or password.');
@@ -93,6 +96,12 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <div className="-mt-2 text-right">
+              <Link href="/forgot-password" className="text-xs font-semibold text-navy-900 hover:underline">
+                Forgot your password?
+              </Link>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -110,7 +119,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
-            Don't have a commercial account yet?{' '}
+            Don&apos;t have a commercial account yet?{' '}
             <Link href="/register" className="font-bold text-navy-900 hover:text-sky-700">
               Register B2B Account
             </Link>

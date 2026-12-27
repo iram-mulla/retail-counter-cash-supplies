@@ -1,5 +1,6 @@
-export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
+export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified';
 export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductDataOrigin = 'demo' | 'vendor' | 'unverified';
 export type EnquiryStatus = 'pending' | 'reviewed' | 'quoted' | 'resolved' | 'cancelled';
 export type UserRole = 'customer' | 'admin';
 
@@ -7,6 +8,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
   role: UserRole;
   companyName?: string;
   phone?: string;
@@ -37,6 +39,8 @@ export interface Product {
   category: Category | string;
   brand: string;
   sku: string;
+  vendorReference?: string;
+  dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;
   images: string[];
@@ -79,11 +83,44 @@ export interface Enquiry {
   updatedAt: string;
 }
 
+export type FeedbackStatus = 'new' | 'reviewed' | 'resolved';
+
+export interface Feedback {
+  _id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  companyName?: string;
+  rating?: number | null;
+  message: string;
+  page?: string;
+  status: FeedbackStatus;
+  createdAt: string;
+  updatedAt?: string;
+  reviewedAt?: string | null;
+  resolvedAt?: string | null;
+}
+
+export interface TrendPoint { date: string; count: number; }
+export interface MonthTrendPoint { month: string; count: number; }
+
 export interface DashboardStats {
   totalProducts: number;
   totalCategories: number;
   totalEnquiries: number;
   pendingEnquiries: number;
+  processedEnquiries?: number;
+  totalUsers?: number;
+  totalCustomers?: number;
+  newUsersToday?: number;
+  newUsersLast7Days?: number;
+  newUsersLast30Days?: number;
+  totalFeedback?: number;
+  newFeedback?: number;
   stockStatus: Record<StockStatus, number>;
   recentEnquiries: Enquiry[];
+  recentFeedback?: Feedback[];
+  dailyAcquisition?: TrendPoint[];
+  dailyEnquiryTrend?: TrendPoint[];
+  monthlyEnquiryTrend?: MonthTrendPoint[];
 }

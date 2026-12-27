@@ -5,7 +5,9 @@ import { isValidGSTIN, isValidIndianPinCode, isValidPhone, MARKET_CONFIG } from 
 export interface IUser extends Document {
   name: string;
   email: string;
+  emailVerified: boolean;
   password?: string;
+  tokenVersion: number;
   role: 'customer' | 'admin';
   companyName?: string;
   phone?: string;
@@ -36,11 +38,20 @@ const UserSchema: Schema<IUser> = new Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
     },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters long'],
       select: false, // Do not return password by default
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      select: false,
     },
     role: {
       type: String,
@@ -83,19 +94,23 @@ const UserSchema: Schema<IUser> = new Schema(
 );
 
 // Hash password before saving
-UserSchema.pre<IUser>('save', async function (next) {
-  if (!this.isModified('password') || !this.password) {
-    return next();
-  }
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
+UserSchema.pre<IUser>('save', async function () {
+  if (!this.isModified('password') || !this.password) return;
+  this.password = await hashPassword(this.password);
 });
+
+export const hashPassword = async (password: string): Promise<string> => {
+  const salt = await bcrypt.genSalt(10);
+  return bcrypt.hash(password, salt);
+};
 
 // Compare password method
 UserSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
   if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
+
+UserSchema.index({ role: 1 });
+UserSchema.index({ createdAt: -1 });
 
 export const User: Model<IUser> = mongoose.model<IUser>('User', UserSchema);

@@ -17,12 +17,13 @@ import {
   ArrowRight,
   Send,
 } from 'lucide-react';
-import { fetchApi } from '../../../lib/api';
+import { fetchApi, resolveApiAssetUrl } from '../../../lib/api';
 import { Product } from '../../../types';
 import { StockBadge } from '../../../components/ui/Badge';
 import { useCompare } from '../../../context/CompareContext';
 import { EnquiryForm } from '../../../components/enquiry/EnquiryForm';
 import { formatINR } from '../../../lib/market';
+import { ProductArtwork } from '../../../components/products/ProductArtwork';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -31,7 +32,6 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string>('');
-  const [showEnquiryModal, setShowEnquiryModal] = useState(false);
 
   const { isInCompare, addToCompare } = useCompare();
 
@@ -121,15 +121,15 @@ export default function ProductDetailPage() {
         {/* Left: Product Images (5 Cols) */}
         <div className="lg:col-span-5 space-y-4">
           <div className="aspect-square bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative shadow-sm">
-            <img
-              src={
-                selectedImage ||
-                product.images?.[0] ||
-                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'
-              }
-              alt={product.name}
-              className="w-full h-full object-cover object-center"
-            />
+            {selectedImage || product.images?.[0] ? (
+              <img
+                src={resolveApiAssetUrl(selectedImage || product.images[0])}
+                alt={product.name}
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <ProductArtwork category={product.category} dataOrigin={product.dataOrigin} />
+            )}
             <div className="absolute top-4 left-4">
               <StockBadge status={product.stockStatus} />
             </div>
@@ -146,7 +146,7 @@ export default function ProductDetailPage() {
                     selectedImage === img ? 'border-navy-900 shadow-sm' : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img                   src={resolveApiAssetUrl(img)} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -173,6 +173,11 @@ export default function ProductDetailPage() {
               <span className="font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded border border-sky-100">
                 {product.brand}
               </span>
+              {product.dataOrigin === 'demo' && (
+                <span className="font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded border border-amber-200">
+                  MOCK DATA
+                </span>
+              )}
               {categoryName && (
                 <span className="text-slate-500">Division: {categoryName}</span>
               )}
@@ -311,7 +316,7 @@ export default function ProductDetailPage() {
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8">
         <div className="max-w-2xl mx-auto mb-6 text-center">
           <h3 className="text-xl font-bold text-navy-950">
-            Enquire Directly About "{product.name}"
+            Enquire Directly About &quot;{product.name}&quot;
           </h3>
           <p className="text-xs text-slate-500 mt-1">
             Submit your required pack quantity and destination location for formal quotation.

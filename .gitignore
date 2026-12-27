@@ -9,6 +9,8 @@ frontend/out/
 
 # Backend build
 backend/dist/
+backend/uploads/
+frontend/.test-build/
 
 # Logs
 npm-debug.log*
@@ -20,6 +22,7 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+!.env.staging.example
 
 # Editor and OS files
 .DS_Store
@@ -31,3 +34,7 @@ Thumbs.db
 # Database local storage (if any)
 data/
 mongodb_data/
+
+
+# Temporary Expo verification exports
+mobile/.expo-export-check/

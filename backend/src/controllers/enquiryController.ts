@@ -2,6 +2,16 @@ import { Request, Response, NextFunction } from 'express';
 import { Enquiry } from '../models/Enquiry';
 import { Product } from '../models/Product';
 import mongoose from 'mongoose';
+import {
+  escapeRegex,
+  getEnumQueryParam,
+  getPositiveIntQueryParam,
+  getScalarQueryParam,
+  sendQueryValidationError,
+} from '../utils/queryParams';
+
+const ENQUIRY_STATUSES = ['pending', 'reviewed', 'quoted', 'resolved', 'cancelled'] as const;
+const MAX_SEARCH_LENGTH = 100;
 
 export const createEnquiry = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -70,28 +80,145 @@ export const createEnquiry = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+function sanitizeCustomerEnquiry(enquiry: any) {
+  const plain = typeof enquiry.toObject === 'function' ? enquiry.toObject() : enquiry;
+  const { adminNotes: _omitAdminNotes, history, ...rest } = plain;
+  return {
+    ...rest,
+    history: Array.isArray(history)
+      ? history.map((entry: any) => ({
+          status: entry.status,
+          changedAt: entry.changedAt,
+        }))
+      : [],
+  };
+}
+
+export const getMyEnquiries = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
+      return;
+    }
+
+    const pageParam = getPositiveIntQueryParam(req.query.page, 'page', 1, 1000);
+    if (!pageParam.ok) {
+      sendQueryValidationError(res, pageParam.message);
+      return;
+    }
+    const limitParam = getPositiveIntQueryParam(req.query.limit, 'limit', 20, 50);
+    if (!limitParam.ok) {
+      sendQueryValidationError(res, limitParam.message);
+      return;
+    }
+    const pageNum = pageParam.value;
+    const limitNum = limitParam.value;
+    const skip = (pageNum - 1) * limitNum;
+
+    const filter = { userId: req.user.userId };
+    const [enquiries, total] = await Promise.all([
+      Enquiry.find(filter).select('-adminNotes').sort({ createdAt: -1 }).skip(skip).limit(limitNum),
+      Enquiry.countDocuments(filter),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      enquiries: enquiries.map(sanitizeCustomerEnquiry),
+      total,
+      page: pageNum,
+      totalPages: Math.ceil(total / limitNum),
+      limit: limitNum,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyEnquiryById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
+      return;
+    }
+
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(404).json({ success: false, message: 'Enquiry not found.' });
+      return;
+    }
+
+    const enquiry = await Enquiry.findById(id)
+      .select('-adminNotes')
+      .populate('productId', 'name slug sku price pricePaise priceAvailable currency images');
+
+    if (!enquiry) {
+      res.status(404).json({ success: false, message: 'Enquiry not found.' });
+      return;
+    }
+
+    if (!enquiry.userId || enquiry.userId.toString() !== req.user.userId) {
+      res.status(403).json({
+        success: false,
+        message: 'Access denied. You do not have permission to view this enquiry.',
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      enquiry: sanitizeCustomerEnquiry(enquiry),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getEnquiries = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { status, page = '1', limit = '15', search } = req.query;
+    const statusParam = getEnumQueryParam(
+      req.query.status,
+      'status',
+      ['all', ...ENQUIRY_STATUSES],
+      'all'
+    );
+    if (!statusParam.ok) {
+      sendQueryValidationError(res, statusParam.message);
+      return;
+    }
+    const searchParam = getScalarQueryParam(req.query.search, 'search', MAX_SEARCH_LENGTH);
+    if (!searchParam.ok) {
+      sendQueryValidationError(res, searchParam.message);
+      return;
+    }
+    const pageParam = getPositiveIntQueryParam(req.query.page, 'page', 1, 1000);
+    if (!pageParam.ok) {
+      sendQueryValidationError(res, pageParam.message);
+      return;
+    }
+    const limitParam = getPositiveIntQueryParam(req.query.limit, 'limit', 15, 100);
+    if (!limitParam.ok) {
+      sendQueryValidationError(res, limitParam.message);
+      return;
+    }
 
     const query: Record<string, any> = {};
 
-    if (status && status !== 'all') {
-      query.status = status;
+    if (statusParam.value && statusParam.value !== 'all') {
+      query.status = statusParam.value;
     }
 
-    if (search && (search as string).trim() !== '') {
-      const term = (search as string).trim();
+    if (searchParam.value) {
+      const escapedTerm = escapeRegex(searchParam.value);
       query.$or = [
-        { customerName: { $regex: term, $options: 'i' } },
-        { businessName: { $regex: term, $options: 'i' } },
-        { email: { $regex: term, $options: 'i' } },
-        { productName: { $regex: term, $options: 'i' } },
+        { customerName: { $regex: escapedTerm, $options: 'i' } },
+        { businessName: { $regex: escapedTerm, $options: 'i' } },
+        { email: { $regex: escapedTerm, $options: 'i' } },
+        { productName: { $regex: escapedTerm, $options: 'i' } },
       ];
     }
 
-    const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
-    const limitNum = Math.max(1, Math.min(100, parseInt(limit as string, 10) || 15));
+    const pageNum = pageParam.value;
+    const limitNum = limitParam.value;
     const skip = (pageNum - 1) * limitNum;
 
     const [enquiries, total] = await Promise.all([
@@ -117,6 +244,10 @@ export const getEnquiries = async (req: Request, res: Response, next: NextFuncti
 export const getEnquiryById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      res.status(400).json({ success: false, message: 'Invalid enquiry identifier.' });
+      return;
+    }
     const enquiry = await Enquiry.findById(id).populate('productId', 'name sku price images');
 
     if (!enquiry) {
@@ -139,6 +270,10 @@ export const getEnquiryById = async (req: Request, res: Response, next: NextFunc
 export const updateEnquiryStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      res.status(400).json({ success: false, message: 'Invalid enquiry identifier.' });
+      return;
+    }
     const { status, adminNotes } = req.body;
 
     const enquiry = await Enquiry.findById(id);

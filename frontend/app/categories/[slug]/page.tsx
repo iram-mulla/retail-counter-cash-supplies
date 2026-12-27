@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   ShieldCheck,
   Layers,
@@ -17,18 +17,24 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { fetchApi } from '../../../lib/api';
+import {
+  CATEGORY_STOCK_OPTIONS,
+  buildCategoryProductQuery,
+  getStockEmptyStateHint,
+} from '../../../lib/categoryStockFilter';
 import { Product, Category } from '../../../types';
 import { ProductCard } from '../../../components/products/ProductCard';
 
 export default function CategoryDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const slug = params.slug as string;
 
   const [category, setCategory] = useState<Category | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
 
   // Filters state
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
@@ -65,21 +71,21 @@ export default function CategoryDetailPage() {
   useEffect(() => {
     async function loadFilteredProducts() {
       setLoading(true);
+      setLoadError('');
       try {
-        const queryParams = new URLSearchParams();
-        queryParams.set('category', slug);
-        if (searchQuery) queryParams.set('search', searchQuery);
-        if (selectedBrands.length > 0) queryParams.set('brand', selectedBrands.join(','));
-        if (stockStatus) queryParams.set('stockStatus', stockStatus);
-        if (minPrice) queryParams.set('minPrice', minPrice);
-        if (maxPrice) queryParams.set('maxPrice', maxPrice);
-        if (specificationKey.trim() && specificationValue.trim()) {
-          queryParams.set('specificationKey', specificationKey.trim());
-          queryParams.set('specificationValue', specificationValue.trim());
-        }
-        if (sortBy) queryParams.set('sortBy', sortBy);
-        queryParams.set('page', page.toString());
-        queryParams.set('limit', '9');
+        const queryParams = buildCategoryProductQuery({
+          slug,
+          searchQuery,
+          selectedBrands,
+          stockStatus,
+          minPrice,
+          maxPrice,
+          specificationKey,
+          specificationValue,
+          sortBy,
+          page,
+          limit: 9,
+        });
 
         const res = await fetchApi<{ success: boolean; products: Product[]; total: number; totalPages: number }>(
           `/products?${queryParams.toString()}`
@@ -91,12 +97,13 @@ export default function CategoryDetailPage() {
         }
       } catch (err) {
         console.error('Error loading category products:', err);
+        setLoadError('Unable to load products in this category right now. Please try again.');
       } finally {
         setLoading(false);
       }
     }
     loadFilteredProducts();
-  }, [slug, selectedBrands, stockStatus, minPrice, maxPrice, sortBy, searchQuery, specificationKey, specificationValue, page]);
+  }, [slug, selectedBrands, stockStatus, minPrice, maxPrice, sortBy, searchQuery, specificationKey, specificationValue, page, retryTick]);
 
   const toggleBrand = (brand: string) => {
     setPage(1);
@@ -191,10 +198,10 @@ export default function CategoryDetailPage() {
         >
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <Filter className="w-4 h-4 text-navy-800" />
                 <span>Filter Supplies</span>
-              </h3>
+              </h2>
               <div className="flex items-center gap-3">
                 {(selectedBrands.length > 0 || stockStatus || minPrice || maxPrice || searchQuery || specificationKey || specificationValue) && (
                   <button
@@ -263,6 +270,7 @@ export default function CategoryDetailPage() {
                 Stock Availability
               </label>
               <select
+                aria-label="Stock availability"
                 value={stockStatus}
                 onChange={(e) => {
                   setStockStatus(e.target.value);
@@ -270,10 +278,11 @@ export default function CategoryDetailPage() {
                 }}
                 className="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-md focus:bg-white focus:outline-none"
               >
-                <option value="">All Stock Levels</option>
-                <option value="in_stock">In Stock Only</option>
-                <option value="low_stock">Low Stock</option>
-                <option value="made_to_order">Made to Order</option>
+                {CATEGORY_STOCK_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -368,6 +377,7 @@ export default function CategoryDetailPage() {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500">Sort:</span>
                 <select
+                  aria-label="Sort products"
                   value={sortBy}
                   onChange={(e) => {
                     setSortBy(e.target.value);
@@ -384,6 +394,19 @@ export default function CategoryDetailPage() {
               </div>
             </div>
           </div>
+
+          {loadError ? (
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 flex items-center justify-between gap-3">
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => setRetryTick((tick) => tick + 1)}
+                className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
 
           {/* Product Cards Grid */}
           {loading ? (
@@ -404,15 +427,34 @@ export default function CategoryDetailPage() {
               <h3 className="font-bold text-slate-800 text-base mb-1">
                 No matching supplies found
               </h3>
-              <p className="text-xs text-slate-500 mb-4">
+              <p className="text-xs text-slate-500 mb-2">
                 No products matched the selected filters. Try resetting the filter criteria.
               </p>
-              <button
-                onClick={clearFilters}
-                className="px-4 py-2 bg-navy-900 text-white rounded-lg text-xs font-semibold hover:bg-navy-800 transition-colors"
-              >
-                Reset All Filters
-              </button>
+              {!loading && !loadError && getStockEmptyStateHint(stockStatus) ? (
+                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-2.5 mb-4 text-left">
+                  {getStockEmptyStateHint(stockStatus)}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {stockStatus ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockStatus('');
+                      setPage(1);
+                    }}
+                    className="px-4 py-2 bg-sky-700 text-white rounded-lg text-xs font-semibold hover:bg-sky-800 transition-colors"
+                  >
+                    Show All Stock Levels
+                  </button>
+                ) : null}
+                <button
+                  onClick={clearFilters}
+                  className="px-4 py-2 bg-navy-900 text-white rounded-lg text-xs font-semibold hover:bg-navy-800 transition-colors"
+                >
+                  Reset All Filters
+                </button>
+              </div>
             </div>
           )}
           {totalPages > 1 && (

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Send, CheckCircle2, AlertCircle, Building, Mail, Phone, User, PackageCheck } from 'lucide-react';
 import { fetchApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { trackEvent } from '../../lib/analytics';
 import { Product } from '../../types';
 import {
   INDIAN_STATES_AND_UTS,
@@ -127,6 +128,7 @@ export const EnquiryForm: React.FC<EnquiryFormProps> = ({
 
       if (res.success) {
         setSubmittedData(res.enquiry);
+        trackEvent('generate_lead', { form: 'enquiry', page: '/enquiry', has_product: Boolean(productId) });
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to submit enquiry. Please verify the inputs.');

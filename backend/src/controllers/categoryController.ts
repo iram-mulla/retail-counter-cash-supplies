@@ -55,6 +55,13 @@ export const getCategoryByIdOrSlug = async (req: Request, res: Response, next: N
       });
       return;
     }
+    if (!category.isActive && req.user?.role !== 'admin') {
+      res.status(404).json({
+        success: false,
+        message: `Category '${idOrSlug}' not found.`,
+      });
+      return;
+    }
 
     const productCount = await Product.countDocuments({ category: category._id, status: 'active' });
 
@@ -107,14 +114,29 @@ export const createCategory = async (req: Request, res: Response, next: NextFunc
 export const updateCategory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      res.status(404).json({ success: false, message: 'Category not found.' });
+      return;
+    }
     const updateData = { ...req.body };
 
     if (updateData.name) {
       updateData.slug = slugify(updateData.name);
+      const existing = await Category.findOne({
+        _id: { $ne: id },
+        $or: [{ name: updateData.name }, { slug: updateData.slug }],
+      });
+      if (existing) {
+        res.status(409).json({
+          success: false,
+          message: 'A category with this name or slug already exists.',
+        });
+        return;
+      }
     }
 
     const category = await Category.findByIdAndUpdate(id, updateData, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 
@@ -139,6 +161,10 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
 export const deleteCategory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      res.status(404).json({ success: false, message: 'Category not found.' });
+      return;
+    }
 
     // Check if products are attached to this category
     const associatedProducts = await Product.countDocuments({ category: id });

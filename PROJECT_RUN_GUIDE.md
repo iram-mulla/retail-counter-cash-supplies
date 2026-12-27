@@ -32,16 +32,20 @@ cd "E:\Ricoz\Retail Counter & Cash Handling  Supplies"
 
 ## 3) Install dependencies
 
-From the repo root:
+From the repo root, use `cd` rather than `npm --prefix` for installs. From this repository
+path, `npm --prefix <workspace> install` can rewrite the workspace `package.json` and
+reintroduce the removed self-dependency.
 
 ```powershell
-npm install --prefix backend
-npm install --prefix frontend
+cd backend; npm install; cd ..
+cd frontend; npm install; cd ..
+cd mobile; npm install; cd ..
 ```
 
 What this does:
 - installs the Express/TypeScript backend dependencies
 - installs the Next.js frontend dependencies
+- installs the Expo/React Native app dependencies
 
 ## 4) Configure environment variables
 
@@ -152,6 +156,38 @@ npm --prefix frontend run dev
 The frontend starts on:
 
 - http://localhost:3000
+
+## 7a) Start the mobile app (optional)
+
+The mobile app uses native screens and the same backend API. Open another VS Code terminal from the repository root.
+
+Copy the mobile environment example once:
+
+```powershell
+Copy-Item .\mobile\.env.example .\mobile\.env
+```
+
+In `mobile/.env`, use the API address appropriate for the simulator/device:
+
+- Android emulator: `EXPO_PUBLIC_API_URL=http://10.0.2.2:5000/api`
+- iOS simulator: `EXPO_PUBLIC_API_URL=http://localhost:5000/api`
+- Physical phone: `EXPO_PUBLIC_API_URL=http://<your-computer-LAN-IP>:5000/api`
+- Production: set the Render API base URL ending in `/api`
+
+Start Expo:
+
+```powershell
+cd "E:\Ricoz\Retail Counter & Cash Handling  Supplies"
+npm run dev:mobile
+```
+
+Scan the QR code with Expo Go. To launch directly on an available Android emulator, run `npm run android:mobile` from the repository root. Check the mobile TypeScript code in another terminal with:
+
+```powershell
+npm --prefix mobile run typecheck
+```
+
+Use the Expo Go app or an emulator to verify actual device UI and network access. Localhost addresses differ between the computer and physical devices; use the computer's LAN IP on a phone.
 
 ## 8) Local URLs to open in the browser
 

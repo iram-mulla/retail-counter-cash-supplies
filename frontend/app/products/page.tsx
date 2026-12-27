@@ -25,6 +25,8 @@ function ProductsContent() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
 
   // Filter & Search states
   const [search, setSearch] = useState(searchParams.get('search') || '');
@@ -75,6 +77,7 @@ function ProductsContent() {
   useEffect(() => {
     async function loadProducts() {
       setLoading(true);
+      setLoadError('');
       try {
         const query = new URLSearchParams();
         if (search) query.set('search', search);
@@ -105,12 +108,13 @@ function ProductsContent() {
         }
       } catch (err) {
         console.error('Error fetching products:', err);
+        setLoadError('Unable to load products right now. Please try again.');
       } finally {
         setLoading(false);
       }
     }
     loadProducts();
-  }, [search, selectedCategory, selectedBrands, stockStatus, minPrice, maxPrice, specificationKey, specificationValue, sortBy, page]);
+  }, [search, selectedCategory, selectedBrands, stockStatus, minPrice, maxPrice, specificationKey, specificationValue, sortBy, page, retryTick]);
 
   const toggleBrand = (brand: string) => {
     setPage(1);
@@ -305,6 +309,7 @@ function ProductsContent() {
                 <option value="in_stock">In Stock Only</option>
                 <option value="low_stock">Low Stock</option>
                 <option value="made_to_order">Made to Order</option>
+                <option value="unverified">Availability Unverified</option>
               </select>
             </div>
 
@@ -416,6 +421,19 @@ function ProductsContent() {
             </div>
           </div>
 
+          {loadError ? (
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 flex items-center justify-between gap-3">
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => setRetryTick((tick) => tick + 1)}
+                className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
+
           {/* Product Cards Grid */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -436,7 +454,7 @@ function ProductsContent() {
                 No matching products found
               </h3>
               <p className="text-xs text-slate-500 mb-4">
-                We couldn't find any products matching your search or active filters.
+                We couldn&apos;t find any products matching your search or active filters.
               </p>
               <button
                 onClick={clearAllFilters}

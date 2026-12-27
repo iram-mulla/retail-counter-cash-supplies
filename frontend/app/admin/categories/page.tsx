@@ -8,6 +8,7 @@ import { Category } from '../../../types';
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState('');
 
   // Modal / Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,13 +26,14 @@ export default function AdminCategoriesPage() {
 
   const loadCategories = async () => {
     setLoading(true);
+    setPageError('');
     try {
       const res = await fetchApi<{ categories: Category[] }>('/categories?includeInactive=true');
       if (res?.categories) {
         setCategories(res.categories);
       }
     } catch (err) {
-      console.error('Error fetching categories:', err);
+      setPageError(err instanceof Error ? err.message : 'Unable to load categories.');
     } finally {
       setLoading(false);
     }
@@ -46,7 +48,7 @@ export default function AdminCategoriesPage() {
     setName('');
     setDescription('');
     setIcon('ShieldCheck');
-    setImageUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80');
+    setImageUrl('');
     setDisplayOrder(categories.length + 1);
     setIsActive(true);
     setFormError('');
@@ -134,6 +136,11 @@ export default function AdminCategoriesPage() {
       </div>
 
       {/* Categories Table */}
+      {pageError ? (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          {pageError}
+        </div>
+      ) : null}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

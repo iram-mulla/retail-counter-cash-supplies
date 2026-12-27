@@ -1,7 +1,8 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 
-export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock';
+export type StockStatus = 'in_stock' | 'low_stock' | 'made_to_order' | 'out_of_stock' | 'unverified';
 export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductDataOrigin = 'demo' | 'vendor' | 'unverified';
 
 export interface IProduct extends Document {
   name: string;
@@ -9,6 +10,8 @@ export interface IProduct extends Document {
   category: mongoose.Types.ObjectId;
   brand: string;
   sku: string;
+  vendorReference?: string;
+  dataOrigin: ProductDataOrigin;
   description: string;
   shortDescription: string;
   images: string[];
@@ -66,6 +69,18 @@ const ProductSchema: Schema<IProduct> = new Schema(
       trim: true,
       index: true,
     },
+    vendorReference: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Vendor reference cannot exceed 120 characters'],
+      select: false,
+    },
+    dataOrigin: {
+      type: String,
+      enum: ['demo', 'vendor', 'unverified'],
+      default: 'unverified',
+      index: true,
+    },
     description: {
       type: String,
       required: [true, 'Description is required'],
@@ -109,8 +124,8 @@ const ProductSchema: Schema<IProduct> = new Schema(
     },
     stockStatus: {
       type: String,
-      enum: ['in_stock', 'low_stock', 'made_to_order', 'out_of_stock'],
-      default: 'in_stock',
+      enum: ['in_stock', 'low_stock', 'made_to_order', 'out_of_stock', 'unverified'],
+      default: 'unverified',
       index: true,
     },
     specifications: {
@@ -131,7 +146,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
     },
     disclaimer: {
       type: String,
-      default: 'Demonstration Data: Illustrative B2B wholesale pricing. Currency compatibility and features subject to verification.',
+      default: '',
     },
   },
   {
@@ -149,5 +164,10 @@ ProductSchema.virtual('price').get(function (this: IProduct) {
 
 // Compound text index for powerful multi-field search
 ProductSchema.index({ name: 'text', description: 'text', brand: 'text', sku: 'text' });
+
+// Query-supporting compound indexes for catalogue filters and admin dashboard.
+ProductSchema.index({ status: 1, createdAt: -1 });
+ProductSchema.index({ category: 1, status: 1 });
+ProductSchema.index({ status: 1, priceAvailable: 1, pricePaise: 1 });
 
 export const Product: Model<IProduct> = mongoose.model<IProduct>('Product', ProductSchema);

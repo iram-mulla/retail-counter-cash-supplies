@@ -14,6 +14,7 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { EnquiryForm } from '../../components/enquiry/EnquiryForm';
+import { FeedbackForm } from '../../components/feedback/FeedbackForm';
 import { MARKET_CONFIG } from '../../lib/market';
 
 function EnquiryContent() {
@@ -60,6 +61,7 @@ function EnquiryContent() {
 
         {/* Sidebar Info (4 Cols) */}
         <div className="lg:col-span-4 space-y-6">
+          <FeedbackForm />
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
             <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
               <Building2 className="w-4 h-4 text-navy-800" />
